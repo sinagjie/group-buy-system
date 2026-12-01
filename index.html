@@ -146,7 +146,7 @@
                 <input type="radio" name="payMethod" value="無卡存款" onchange="renderCart()" class="peer sr-only" />
                 <div class="h-full flex flex-col justify-center text-center text-xs font-semibold py-2 px-1.5 rounded-xl border border-slate-200 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 transition">
                   <span>無卡存款</span>
-                  <span class="text-[10px] font-normal text-slate-400 mt-0.5 leading-tight">自動取百位數</span>
+                  <span class="text-[10px] font-normal text-slate-400 mt-0.5 leading-tight">2/3 取百位數</span>
                 </div>
               </label>
               <label class="cursor-pointer">
@@ -175,7 +175,7 @@
             <span id="cartSubtotal" class="font-semibold text-slate-800">$0</span>
           </div>
           <div class="flex justify-between text-brand-700 font-semibold">
-            <span>應付訂金試算</span>
+            <span>整筆應付訂金</span>
             <span id="cartDeposit">$0</span>
           </div>
           <div class="flex justify-between text-slate-500 text-xs pt-1.5 border-t border-slate-200/80">
@@ -538,14 +538,65 @@
     return await res.json();
   }
 
-  // 訂金計算：免付訂金為 0；轉帳為 2/3 四捨五入；無卡存款自動取到百位數
-  function calcDepositAmount(subtotal, payMethod) {
-    if (subtotal <= 0 || payMethod === '免付訂金') return 0;
-    const twoThirds = Math.round(subtotal * (2 / 3));
+  // 整筆訂單訂金總額計算：
+  // 1. 免付訂金 -> 0
+  // 2. 轉帳 -> 整筆訂單總金額 × 2/3 四捨五入到整數
+  // 3. 無卡存款 -> 整筆訂單總金額 × 2/3 再四捨五入取到百位數（例：375 * 2/3 = 250 -> 300）
+  function calcOrderTotalDeposit(orderSubtotal, payMethod) {
+    if (orderSubtotal <= 0 || payMethod === '免付訂金') return 0;
+    const rawTwoThirds = orderSubtotal * (2 / 3);
     if (payMethod === '無卡存款') {
-      return Math.round(twoThirds / 100) * 100;
+      return Math.round(rawTwoThirds / 100) * 100;
     }
-    return twoThirds;
+    return Math.round(rawTwoThirds);
+  }
+
+  // 彙整購物車品項，並將整筆訂金精準分配到各品項（尾差補在最後一項，確保試算表加總一致）
+  function buildCartSummary(payMethod) {
+    const entries = Object.entries(state.cart);
+    const list = [];
+    let totalQty = 0;
+    let totalSubtotal = 0;
+
+    entries.forEach(([pid, qty]) => {
+      const p = state.products.find(x => x.id === pid);
+      if (!p) return;
+      const sub = p.price * qty;
+      totalQty += qty;
+      totalSubtotal += sub;
+      list.push({
+        id: p.id,
+        name: p.name,
+        character: p.character,
+        price: p.price,
+        qty: qty,
+        subtotal: sub,
+        calcDeposit: 0
+      });
+    });
+
+    const totalDeposit = calcOrderTotalDeposit(totalSubtotal, payMethod);
+
+    if (totalSubtotal > 0 && totalDeposit > 0 && list.length > 0) {
+      let allocated = 0;
+      for (let i = 0; i < list.length; i++) {
+        if (i === list.length - 1) {
+          list[i].calcDeposit = Math.max(0, totalDeposit - allocated);
+        } else {
+          const share = Math.round(totalDeposit * (list[i].subtotal / totalSubtotal));
+          list[i].calcDeposit = share;
+          allocated += share;
+        }
+      }
+    }
+
+    return {
+      items: list,
+      totalQty,
+      totalSubtotal,
+      totalDeposit,
+      totalRemainder: totalSubtotal - totalDeposit
+    };
   }
 
   function switchPortal(portal) {
@@ -694,9 +745,9 @@
   function renderCart() {
     const container = document.getElementById('cartItemsContainer');
     const payMethod = document.querySelector('input[name="payMethod"]:checked')?.value || '轉帳';
-    const entries = Object.entries(state.cart);
+    const summary = buildCartSummary(payMethod);
 
-    if (entries.length === 0) {
+    if (summary.items.length === 0) {
       container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">尚未選擇任何品項</p>`;
       document.getElementById('cartTotalQtyBadge').textContent = '0 件';
       document.getElementById('cartSubtotal').textContent = '$0';
@@ -705,70 +756,45 @@
       return;
     }
 
-    let totalQty = 0;
-    let totalSubtotal = 0;
-    let totalDeposit = 0;
-
-    container.innerHTML = entries.map(([pid, qty]) => {
-      const p = state.products.find(x => x.id === pid);
-      if (!p) return '';
-      const sub = p.price * qty;
-      const dep = calcDepositAmount(sub, payMethod);
-      totalQty += qty;
-      totalSubtotal += sub;
-      totalDeposit += dep;
-
-      return `
-        <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
-          <div class="min-w-0">
-            <div class="font-semibold text-slate-800 truncate">${escapeHtml(p.name)}</div>
-            <div class="text-slate-400">${escapeHtml(p.character)} · $${p.price} × ${qty}</div>
-          </div>
-          <div class="text-right tabular-nums shrink-0">
-            <div class="font-bold text-slate-800">$${sub}</div>
-            <div class="text-[11px] ${payMethod === '免付訂金' ? 'text-sky-600' : 'text-brand-600'}">訂金 $${dep}</div>
-          </div>
+    container.innerHTML = summary.items.map(item => `
+      <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+        <div class="min-w-0">
+          <div class="font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</div>
+          <div class="text-slate-400">${escapeHtml(item.character)} · $${item.price} × ${item.qty}</div>
         </div>
-      `;
-    }).join('');
+        <div class="text-right tabular-nums shrink-0">
+          <div class="font-bold text-slate-800">$${item.subtotal}</div>
+        </div>
+      </div>
+    `).join('');
 
-    document.getElementById('cartTotalQtyBadge').textContent = `${totalQty} 件`;
-    document.getElementById('cartSubtotal').textContent = `$${totalSubtotal}`;
-    document.getElementById('cartDeposit').textContent = `$${totalDeposit}`;
-    document.getElementById('cartRemainder').textContent = `$${totalSubtotal - totalDeposit}`;
+    document.getElementById('cartTotalQtyBadge').textContent = `${summary.totalQty} 件`;
+    document.getElementById('cartSubtotal').textContent = `$${summary.totalSubtotal}`;
+    document.getElementById('cartDeposit').textContent = `$${summary.totalDeposit}`;
+    document.getElementById('cartRemainder').textContent = `$${summary.totalRemainder}`;
   }
 
   async function submitBuyerOrder() {
     const buyer = document.getElementById('inputBuyerName').value.trim();
     const payMethod = document.querySelector('input[name="payMethod"]:checked')?.value || '轉帳';
-    const entries = Object.entries(state.cart);
+    const summary = buildCartSummary(payMethod);
 
     if (!GAS_URL) return alert('尚未設定 Google Apps Script 網址');
     if (!state.selectedBuyerCycle) return alert('請選擇代購期別');
     if (!buyer) return alert('請填寫 FB 帳號 / 顯示名稱');
-    if (entries.length === 0) return alert('請至少選擇一項商品');
+    if (summary.items.length === 0) return alert('請至少選擇一項商品');
 
-    let totalSubtotal = 0;
-    let totalDeposit = 0;
-    const items = entries.map(([pid, qty]) => {
-      const p = state.products.find(x => x.id === pid);
-      const sub = p.price * qty;
-      const dep = calcDepositAmount(sub, payMethod);
-      totalSubtotal += sub;
-      totalDeposit += dep;
-      return {
-        name: p.name,
-        character: p.character,
-        price: p.price,
-        qty: qty,
-        calcDeposit: dep
-      };
-    });
-
-    // 防呆驗證：選擇免付訂金但總金額達 $200（含）以上
-    if (payMethod === '免付訂金' && totalSubtotal >= 200) {
-      return alert('「免付訂金」僅限純滿贈且總金額未滿 $200 的訂單！\n您本次總金額為 $' + totalSubtotal + '，請改選「轉帳」或「無卡存款」。');
+    if (payMethod === '免付訂金' && summary.totalSubtotal >= 200) {
+      return alert('「免付訂金」僅限純滿贈且總金額未滿 $200 的訂單！\n您本次總金額為 $' + summary.totalSubtotal + '，請改選「轉帳」或「無卡存款」。');
     }
+
+    const payloadItems = summary.items.map(item => ({
+      name: item.name,
+      character: item.character,
+      price: item.price,
+      qty: item.qty,
+      calcDeposit: item.calcDeposit
+    }));
 
     const btn = document.getElementById('submitOrderBtn');
     btn.disabled = true;
@@ -781,12 +807,12 @@
         cycleId: state.selectedBuyerCycle,
         buyer: buyer,
         paymentMethod: payMethod,
-        items: items
+        items: payloadItems
       });
 
       if (res.status === 'success') {
         document.getElementById('modalBuyerName').textContent = buyer;
-        document.getElementById('modalDepositAmount').textContent = `$${totalDeposit}`;
+        document.getElementById('modalDepositAmount').textContent = `$${summary.totalDeposit}`;
 
         if (payMethod === '免付訂金') {
           document.getElementById('modalSuccessSubtitle').textContent = '本筆訂單符合免付訂金條件，無需先匯款，到貨後再下單賣貨便即可！';
