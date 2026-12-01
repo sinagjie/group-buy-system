@@ -358,20 +358,13 @@
             <input id="adminSearchBuyer" type="text" oninput="renderAdminOrdersTable()" placeholder="搜尋 FB 帳號..." class="border border-slate-200 rounded-xl px-3 py-2 text-sm" />
             <select id="adminStatusFilter" onchange="renderAdminOrdersTable()" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
               <option value="ALL">全部訂單狀態</option>
-              <option value="已登記">已登記</option>
-              <option value="已入群">已入群</option>
-              <option value="純滿贈免訂金">純滿贈免訂金</option>
-              <option value="已付訂金">已付訂金</option>
-              <option value="已下單賣貨便">已下單賣貨便</option>
+              <!-- JS 動態填入狀態選項 -->
             </select>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <select id="batchStatusSelect" class="border border-slate-200 rounded-xl px-3 py-2 text-xs bg-slate-50">
-              <option value="已付訂金">批次改為：已付訂金</option>
-              <option value="已入群">批次改為：已入群</option>
-              <option value="已下單賣貨便">批次改為：已下單賣貨便</option>
-              <option value="純滿贈免訂金">批次改為：純滿贈免訂金</option>
+              <!-- JS 動態填入批次修改狀態選項 -->
             </select>
             <button onclick="applyBatchStatus()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">套用勾選</button>
             <button onclick="exportOrdersCSV()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">匯出對帳 CSV</button>
@@ -462,6 +455,18 @@
   let GAS_URL = localStorage.getItem('gb_gas_url') || DEFAULT_GAS_URL || '';
   let adminPassword = sessionStorage.getItem('gb_admin_pwd') || '';
 
+  // 統一訂單狀態清單（依代購流程順序）
+  const ORDER_STATUSES = [
+    '已登記',
+    '已入群',
+    '已付訂金',
+    '純滿贈免訂金',
+    '已向官方下單',
+    '抵台待下單賣貨便',
+    '已下單賣貨便',
+    '已結案'
+  ];
+
   let state = {
     cycles: [],
     products: [],
@@ -474,10 +479,20 @@
   };
 
   window.addEventListener('DOMContentLoaded', () => {
+    initStatusDropdowns();
     renderAdminCharCheckboxes();
     updateConnBadge();
     refreshPublicData();
   });
+
+  function initStatusDropdowns() {
+    const filterSel = document.getElementById('adminStatusFilter');
+    filterSel.innerHTML = `<option value="ALL">全部訂單狀態</option>` +
+      ORDER_STATUSES.map(s => `<option value="${s}">${s}</option>`).join('');
+
+    const batchSel = document.getElementById('batchStatusSelect');
+    batchSel.innerHTML = ORDER_STATUSES.map(s => `<option value="${s}" ${s === '已付訂金' ? 'selected' : ''}>批次改為：${s}</option>`).join('');
+  }
 
   function updateConnBadge() {
     const dot = document.getElementById('connDot');
@@ -1167,30 +1182,31 @@
       return;
     }
 
-    const statuses = ['已登記', '已入群', '純滿贈免訂金', '已付訂金', '已下單賣貨便'];
-
-    tbody.innerHTML = list.map(o => `
-      <tr class="hover:bg-slate-50">
-        <td class="px-3 py-3"><input type="checkbox" class="order-row-chk" value="${o.id}" /></td>
-        <td class="px-3 py-3 font-semibold text-slate-800">${escapeHtml(o.buyer)}</td>
-        <td class="px-3 py-3 text-xs text-slate-500">${escapeHtml(o.paymentMethod)}</td>
-        <td class="px-3 py-3">
-          <div class="font-medium text-slate-800">${escapeHtml(o.name)}</div>
-          <span class="text-[11px] text-brand-600 font-semibold">${escapeHtml(o.character)}</span>
-        </td>
-        <td class="px-3 py-3 text-right">$${o.price} × ${o.qty}</td>
-        <td class="px-3 py-3 text-right font-semibold">$${o.subtotal}</td>
-        <td class="px-3 py-3 text-right">
-          <input type="number" value="${o.actualDeposit}" onchange="updateSingleOrder('${o.id}', this.value, null)" class="w-24 text-right border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-brand-700 bg-brand-50/40 focus:bg-white" />
-        </td>
-        <td class="px-3 py-3 text-right font-semibold text-slate-700">$${o.codBalance}</td>
-        <td class="px-3 py-3">
-          <select onchange="updateSingleOrder('${o.id}', null, this.value)" class="border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold ${statusBadgeClass(o.status)}">
-            ${statuses.map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-          </select>
-        </td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = list.map(o => {
+      const statusOpts = ORDER_STATUSES.includes(o.status) ? ORDER_STATUSES : [o.status, ...ORDER_STATUSES];
+      return `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-3"><input type="checkbox" class="order-row-chk" value="${o.id}" /></td>
+          <td class="px-3 py-3 font-semibold text-slate-800">${escapeHtml(o.buyer)}</td>
+          <td class="px-3 py-3 text-xs text-slate-500">${escapeHtml(o.paymentMethod)}</td>
+          <td class="px-3 py-3">
+            <div class="font-medium text-slate-800">${escapeHtml(o.name)}</div>
+            <span class="text-[11px] text-brand-600 font-semibold">${escapeHtml(o.character)}</span>
+          </td>
+          <td class="px-3 py-3 text-right">$${o.price} × ${o.qty}</td>
+          <td class="px-3 py-3 text-right font-semibold">$${o.subtotal}</td>
+          <td class="px-3 py-3 text-right">
+            <input type="number" value="${o.actualDeposit}" onchange="updateSingleOrder('${o.id}', this.value, null)" class="w-24 text-right border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-brand-700 bg-brand-50/40 focus:bg-white" />
+          </td>
+          <td class="px-3 py-3 text-right font-semibold text-slate-700">$${o.codBalance}</td>
+          <td class="px-3 py-3">
+            <select onchange="updateSingleOrder('${o.id}', null, this.value)" class="border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold ${statusBadgeClass(o.status)}">
+              ${statusOpts.map(s => `<option value="${escapeHtml(s)}" ${o.status === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `;
+    }).join('');
   }
 
   async function updateSingleOrder(id, actualDeposit, status) {
@@ -1304,7 +1320,10 @@
       case '已付訂金': return 'bg-rose-100 text-rose-700';
       case '純滿贈免訂金': return 'bg-sky-100 text-sky-700';
       case '已入群': return 'bg-emerald-100 text-emerald-700';
+      case '已向官方下單': return 'bg-indigo-100 text-indigo-700';
+      case '抵台待下單賣貨便': return 'bg-purple-100 text-purple-700';
       case '已下單賣貨便': return 'bg-amber-100 text-amber-800';
+      case '已結案': return 'bg-slate-200 text-slate-600';
       default: return 'bg-slate-100 text-slate-700';
     }
   }
