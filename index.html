@@ -317,7 +317,7 @@
             </div>
           </div>
 
-          <!-- 角色多選勾選（預設勾選前五個） -->
+          <!-- 角色多選勾選（預設勾選前五個，並附專屬角色色點） -->
           <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold text-slate-700">適用角色（預設勾選前五個，可自行調整）</span>
@@ -478,6 +478,54 @@
   const DEFAULT_CHAR_OPTIONS = ['沈星回', '黎深', '祁煜', '秦徹', '夏以晝', '不分角色'];
   const DEFAULT_CHECKED_CHARS = ['沈星回', '黎深', '祁煜', '秦徹', '夏以晝'];
 
+  // 角色專屬配色設定
+  function getCharColorConfig(ch) {
+    switch (ch) {
+      case '沈星回':
+        return {
+          badge: 'bg-amber-100 text-amber-800 border border-amber-200/80',
+          filterIdle: 'bg-amber-100 text-amber-800 hover:bg-amber-200/80',
+          filterActive: 'bg-amber-400 text-amber-950 shadow-xs ring-2 ring-amber-300',
+          dot: 'bg-amber-400'
+        };
+      case '黎深':
+        return {
+          badge: 'bg-blue-100 text-blue-700 border border-blue-200/80',
+          filterIdle: 'bg-blue-100 text-blue-700 hover:bg-blue-200/80',
+          filterActive: 'bg-blue-600 text-white shadow-xs ring-2 ring-blue-300',
+          dot: 'bg-blue-500'
+        };
+      case '祁煜':
+        return {
+          badge: 'bg-purple-100 text-purple-700 border border-purple-200/80',
+          filterIdle: 'bg-purple-100 text-purple-700 hover:bg-purple-200/80',
+          filterActive: 'bg-purple-600 text-white shadow-xs ring-2 ring-purple-300',
+          dot: 'bg-purple-500'
+        };
+      case '秦徹':
+        return {
+          badge: 'bg-rose-100 text-rose-700 border border-rose-200/80',
+          filterIdle: 'bg-rose-100 text-rose-700 hover:bg-rose-200/80',
+          filterActive: 'bg-rose-600 text-white shadow-xs ring-2 ring-rose-300',
+          dot: 'bg-rose-500'
+        };
+      case '夏以晝':
+        return {
+          badge: 'bg-orange-100 text-orange-700 border border-orange-200/80',
+          filterIdle: 'bg-orange-100 text-orange-700 hover:bg-orange-200/80',
+          filterActive: 'bg-orange-500 text-white shadow-xs ring-2 ring-orange-300',
+          dot: 'bg-orange-500'
+        };
+      default:
+        return {
+          badge: 'bg-slate-100 text-slate-700 border border-slate-200/80',
+          filterIdle: 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+          filterActive: 'bg-slate-700 text-white shadow-xs ring-2 ring-slate-300',
+          dot: 'bg-slate-400'
+        };
+    }
+  }
+
   let state = {
     cycles: [],
     products: [],
@@ -551,7 +599,6 @@
     return Math.round(rawTwoThirds);
   }
 
-  // 彙整購物車品項，並將整筆訂金精準分配到各品項（尾差補在最後一項，確保試算表加總一致）
   function buildCartSummary(payMethod) {
     const entries = Object.entries(state.cart);
     const list = [];
@@ -688,10 +735,15 @@
 
     container.innerHTML = chars.map(ch => {
       const active = state.selectedBuyerChar === ch;
-      const label = ch === 'ALL' ? '全部角色' : ch;
+      if (ch === 'ALL') {
+        return `<button onclick="selectBuyerChar('ALL')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+          active ? 'bg-brand-500 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }">全部角色</button>`;
+      }
+      const cfg = getCharColorConfig(ch);
       return `<button onclick="selectBuyerChar('${escapeHtml(ch)}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-        active ? 'bg-brand-500 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-      }">${escapeHtml(label)}</button>`;
+        active ? cfg.filterActive : cfg.filterIdle
+      }">${escapeHtml(ch)}</button>`;
     }).join('');
   }
 
@@ -715,11 +767,13 @@
 
     grid.innerHTML = list.map(p => {
       const qty = state.cart[p.id] || 0;
+      const charName = p.character || '不分角色';
+      const cfg = getCharColorConfig(charName);
       return `
         <div class="card p-4 flex flex-col justify-between gap-3 hover:border-brand-300 transition">
           <div>
             <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-700">${escapeHtml(p.character || '不分角色')}</span>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-md ${cfg.badge}">${escapeHtml(charName)}</span>
               <span class="font-bold text-slate-800 tabular-nums">$${p.price}</span>
             </div>
             <h3 class="font-semibold text-slate-800 text-sm leading-snug">${escapeHtml(p.name)}</h3>
@@ -756,17 +810,23 @@
       return;
     }
 
-    container.innerHTML = summary.items.map(item => `
-      <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
-        <div class="min-w-0">
-          <div class="font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</div>
-          <div class="text-slate-400">${escapeHtml(item.character)} · $${item.price} × ${item.qty}</div>
+    container.innerHTML = summary.items.map(item => {
+      const cfg = getCharColorConfig(item.character);
+      return `
+        <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</div>
+            <div class="flex items-center gap-1.5 mt-0.5 text-slate-400">
+              <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold ${cfg.badge}">${escapeHtml(item.character)}</span>
+              <span>$${item.price} × ${item.qty}</span>
+            </div>
+          </div>
+          <div class="text-right tabular-nums shrink-0">
+            <div class="font-bold text-slate-800">$${item.subtotal}</div>
+          </div>
         </div>
-        <div class="text-right tabular-nums shrink-0">
-          <div class="font-bold text-slate-800">$${item.subtotal}</div>
-        </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
 
     document.getElementById('cartTotalQtyBadge').textContent = `${summary.totalQty} 件`;
     document.getElementById('cartSubtotal').textContent = `$${summary.totalSubtotal}`;
@@ -866,11 +926,12 @@
         sumSub += o.subtotal;
         sumDep += o.actualDeposit;
         sumRem += o.codBalance;
+        const cfg = getCharColorConfig(o.character);
         return `
           <tr class="hover:bg-slate-50">
             <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(cycleMap[o.cycleId] || o.cycleId)}</td>
             <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(o.name)}</td>
-            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-brand-50 text-brand-700 text-xs font-semibold">${escapeHtml(o.character)}</span></td>
+            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${cfg.badge}">${escapeHtml(o.character)}</span></td>
             <td class="px-4 py-3 text-right">$${o.price} × ${o.qty}</td>
             <td class="px-4 py-3 text-right font-semibold">$${o.subtotal}</td>
             <td class="px-4 py-3 text-right text-brand-600 font-semibold">$${o.actualDeposit}</td>
@@ -1060,9 +1121,11 @@
       const isChecked = selectedSet
         ? selectedSet.has(ch)
         : DEFAULT_CHECKED_CHARS.includes(ch);
+      const cfg = getCharColorConfig(ch);
       return `
         <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium cursor-pointer hover:border-brand-400">
           <input type="checkbox" name="adminCharChk" value="${escapeHtml(ch)}" ${isChecked ? 'checked' : ''} class="rounded text-brand-500 focus:ring-brand-400" />
+          <span class="w-2 h-2 rounded-full ${cfg.dot}"></span>
           <span>${escapeHtml(ch)}</span>
         </label>
       `;
@@ -1162,22 +1225,25 @@
       return;
     }
 
-    tbody.innerHTML = list.map(p => `
-      <tr>
-        <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(cycleMap[p.cycleId] || p.cycleId)}</td>
-        <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(p.name)}</td>
-        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-brand-50 text-brand-700 text-xs font-semibold">${escapeHtml(p.character)}</span></td>
-        <td class="px-4 py-3 tabular-nums">$${p.price}</td>
-        <td class="px-4 py-3">
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${p.status === '開放中' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${p.status}</span>
-        </td>
-        <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
-          <button onclick="startEditProduct('${p.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">編輯</button>
-          <button onclick="toggleProduct('${p.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">${p.status === '開放中' ? '關單' : '開放'}</button>
-          <button onclick="deleteProductItem('${p.id}', '${escapeHtml(p.name)}', '${escapeHtml(p.character)}')" class="text-xs px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50">刪除</button>
-        </td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = list.map(p => {
+      const cfg = getCharColorConfig(p.character);
+      return `
+        <tr>
+          <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(cycleMap[p.cycleId] || p.cycleId)}</td>
+          <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(p.name)}</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${cfg.badge}">${escapeHtml(p.character)}</span></td>
+          <td class="px-4 py-3 tabular-nums">$${p.price}</td>
+          <td class="px-4 py-3">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${p.status === '開放中' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${p.status}</span>
+          </td>
+          <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+            <button onclick="startEditProduct('${p.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">編輯</button>
+            <button onclick="toggleProduct('${p.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">${p.status === '開放中' ? '關單' : '開放'}</button>
+            <button onclick="deleteProductItem('${p.id}', '${escapeHtml(p.name)}', '${escapeHtml(p.character)}')" class="text-xs px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50">刪除</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
   }
 
   async function toggleProduct(id) {
@@ -1228,28 +1294,31 @@
       grouped[key].buyers.push({ buyer: o.buyer, qty: o.qty, status: o.status });
     });
 
-    container.innerHTML = Object.values(grouped).map(g => `
-      <details class="card p-4 group" open>
-        <summary class="flex items-center justify-between cursor-pointer list-none">
-          <div class="flex items-center gap-2.5">
-            <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold">${escapeHtml(g.character)}</span>
-            <span class="font-bold text-slate-800 text-sm">${escapeHtml(g.name)}</span>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="text-xs text-slate-400">總採購數量</span>
-            <span class="px-3 py-1 rounded-full bg-slate-800 text-white text-sm font-bold tabular-nums">${g.totalQty}</span>
-          </div>
-        </summary>
-        <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-          ${g.buyers.map(b => `
-            <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg">
-              <span class="font-medium text-slate-700">${escapeHtml(b.buyer)}</span>
-              <span class="font-bold text-slate-900 tabular-nums">× ${b.qty}</span>
+    container.innerHTML = Object.values(grouped).map(g => {
+      const cfg = getCharColorConfig(g.character);
+      return `
+        <details class="card p-4 group" open>
+          <summary class="flex items-center justify-between cursor-pointer list-none">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${cfg.badge}">${escapeHtml(g.character)}</span>
+              <span class="font-bold text-slate-800 text-sm">${escapeHtml(g.name)}</span>
             </div>
-          `).join('')}
-        </div>
-      </details>
-    `).join('');
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-slate-400">總採購數量</span>
+              <span class="px-3 py-1 rounded-full bg-slate-800 text-white text-sm font-bold tabular-nums">${g.totalQty}</span>
+            </div>
+          </summary>
+          <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            ${g.buyers.map(b => `
+              <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg">
+                <span class="font-medium text-slate-700">${escapeHtml(b.buyer)}</span>
+                <span class="font-bold text-slate-900 tabular-nums">× ${b.qty}</span>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      `;
+    }).join('');
   }
 
   function renderAdminOrdersTable() {
@@ -1269,6 +1338,7 @@
 
     tbody.innerHTML = list.map(o => {
       const statusOpts = ORDER_STATUSES.includes(o.status) ? ORDER_STATUSES : [o.status, ...ORDER_STATUSES];
+      const cfg = getCharColorConfig(o.character);
       return `
         <tr class="hover:bg-slate-50">
           <td class="px-3 py-3"><input type="checkbox" class="order-row-chk" value="${o.id}" /></td>
@@ -1276,7 +1346,7 @@
           <td class="px-3 py-3 text-xs text-slate-500">${escapeHtml(o.paymentMethod)}</td>
           <td class="px-3 py-3">
             <div class="font-medium text-slate-800">${escapeHtml(o.name)}</div>
-            <span class="text-[11px] text-brand-600 font-semibold">${escapeHtml(o.character)}</span>
+            <span class="inline-block mt-0.5 px-2 py-0.2 rounded text-[11px] font-semibold ${cfg.badge}">${escapeHtml(o.character)}</span>
           </td>
           <td class="px-3 py-3 text-right">$${o.price} × ${o.qty}</td>
           <td class="px-3 py-3 text-right font-semibold">$${o.subtotal}</td>
