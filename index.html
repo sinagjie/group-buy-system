@@ -534,7 +534,11 @@
   };
 
   function getGasUrl() {
-    return (localStorage.getItem(GAS_STORAGE_KEY) || DEFAULT_GAS_WEB_APP_URL || '').trim();
+    const saved = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
+    if (saved && saved.startsWith('http')) {
+      return saved;
+    }
+    return (DEFAULT_GAS_WEB_APP_URL || '').trim();
   }
 
   function updateConnBadge(connected, text) {
@@ -730,7 +734,11 @@
 
   function saveGasUrl() {
     const val = (document.getElementById('gasUrlInput').value || '').trim();
-    localStorage.setItem(GAS_STORAGE_KEY, val);
+    if (val) {
+      localStorage.setItem(GAS_STORAGE_KEY, val);
+    } else {
+      localStorage.removeItem(GAS_STORAGE_KEY);
+    }
     closeApiConfigModal();
     loadAllData();
   }
@@ -1367,7 +1375,18 @@
       map[key].buyers.push(`${o.buyer} (×${o.qty})`);
     });
 
-    const groups = Object.values(map);
+    // 品項名稱相同的排在一起，同品項內依照預設角色順序（沈星回→黎深→祁煜→秦徹→夏以晝→不分角色）排列
+    const groups = Object.values(map).sort((a, b) => {
+      const nameCmp = a.name.localeCompare(b.name, 'zh-Hant');
+      if (nameCmp !== 0) return nameCmp;
+      const idxA = DEFAULT_CHAR_OPTIONS.indexOf(a.character);
+      const idxB = DEFAULT_CHAR_OPTIONS.indexOf(b.character);
+      const orderA = idxA === -1 ? 999 : idxA;
+      const orderB = idxB === -1 ? 999 : idxB;
+      if (orderA !== orderB) return orderA - orderB;
+      return a.character.localeCompare(b.character, 'zh-Hant');
+    });
+
     if (groups.length === 0) {
       container.innerHTML = `<div class="card p-8 text-center text-sm text-slate-400">目前沒有任何訂單統計資料</div>`;
       return;
