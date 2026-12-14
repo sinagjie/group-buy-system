@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>代購訂單與對帳系統</title>
+  <title>代購自助下單與對帳系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,21 +28,39 @@
           }
         }
       }
-    }
+    };
   </script>
   <style>
-    body { background-color: #F7F8FA; color: #1E293B; }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    .card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03); }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    body {
+      background-color: #F7F8FA;
+      color: #1E293B;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: fadeSlideIn 0.2s ease-out;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-
-<script>
-  const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbyWYUu3nGnqA0_ses0-hqesPqGgteR6uTwvWfwJ04mUdCAtZMYj5BVAkA79Wwn19iPADw/exec";
-</script>
 
   <!-- 頂部導覽列 -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
@@ -54,40 +72,46 @@
         <div>
           <h1 class="font-bold text-slate-800 text-base sm:text-lg leading-tight">代購自助下單與對帳系統</h1>
           <p class="text-[11px] text-slate-400 flex items-center gap-1.5">
-            <span id="connDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
-            <span id="connLabel">檢查連線狀態中...</span>
+            <span id="connStatusDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="connStatusText">連線檢查中...</span>
           </p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <div class="bg-slate-100 p-1 rounded-xl flex text-xs sm:text-sm font-medium">
-          <button id="navBuyerBtn" onclick="switchPortal('buyer')" class="px-3 py-1.5 rounded-lg bg-white text-brand-600 shadow-sm transition">買家前台</button>
-          <button id="navAdminBtn" onclick="switchPortal('admin')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">團主後台</button>
-        </div>
-        <button onclick="openConfigModal()" title="連線與匯款設定" class="p-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <button type="button" onclick="openApiConfigModal()" title="設定 Google Apps Script 網址" class="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-brand-600 hover:bg-brand-50 transition text-xs font-medium">
+          連線設定
         </button>
+        <div class="bg-slate-100 p-1 rounded-xl flex text-xs sm:text-sm font-medium">
+          <button id="navBuyerBtn" type="button" onclick="switchPortal('buyer')" class="px-3 py-1.5 rounded-lg bg-white text-brand-600 shadow-sm transition">
+            買家前台
+          </button>
+          <button id="navAdminBtn" type="button" onclick="switchPortal('admin')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+            團主後台
+          </button>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- 全域載入進度條 -->
-  <div id="loadingBar" class="hidden fixed top-16 inset-x-0 z-40 h-1 bg-brand-100 overflow-hidden">
-    <div class="h-full bg-brand-500 animate-pulse w-full"></div>
-  </div>
+  <!-- 訊息提示列 -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
   <!-- ==================== 買家前台 ==================== -->
   <main id="buyerPortal" class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
-    <!-- 前台子分頁切換 -->
+    <!-- 前台子分頁 -->
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
       <div class="inline-flex bg-white border border-slate-200 p-1 rounded-xl shadow-sm">
-        <button id="buyerTabOrder" onclick="switchBuyerSubTab('order')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-brand-500 text-white transition">我要下單</button>
-        <button id="buyerTabLookup" onclick="switchBuyerSubTab('lookup')" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition">查詢我的訂單</button>
+        <button id="buyerTabOrder" type="button" onclick="switchBuyerSubTab('order')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-brand-500 text-white transition">
+          我要下單
+        </button>
+        <button id="buyerTabLookup" type="button" onclick="switchBuyerSubTab('lookup')" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+          查詢我的訂單
+        </button>
       </div>
 
-      <button onclick="refreshPublicData()" class="text-xs text-slate-500 hover:text-brand-600 flex items-center gap-1 bg-white border border-slate-200 px-3 py-2 rounded-xl">
-        <span>重新整理商品</span>
+      <button type="button" onclick="loadAllData()" class="text-xs font-semibold text-slate-500 hover:text-brand-600 bg-white border border-slate-200 px-3 py-2 rounded-xl transition">
+        重新整理資料
       </button>
     </div>
 
@@ -95,27 +119,22 @@
     <div id="buyerOrderView" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
       <!-- 左側商品選購區 -->
       <div class="lg:col-span-2 space-y-4">
-        <!-- 期別與角色篩選卡片 -->
         <div class="card p-4 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <label class="text-sm font-semibold text-slate-700">選擇代購期別</label>
-            <select id="buyerCycleSelect" onchange="onBuyerCycleChange()" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-400 min-w-[200px]">
-              <option value="">載入中...</option>
+            <label for="buyerCycleSelect" class="text-sm font-semibold text-slate-700">選擇代購期別</label>
+            <select id="buyerCycleSelect" onchange="onBuyerCycleChange()" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-400 min-w-[220px]">
             </select>
           </div>
 
           <div class="pt-2 border-t border-slate-100">
-            <div class="text-xs font-medium text-slate-500 mb-2">角色篩選</div>
-            <div id="buyerCharFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-              <!-- JS 動態生成角色膠囊 -->
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-slate-500">角色篩選</span>
             </div>
+            <div id="buyerCharFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
           </div>
         </div>
 
-        <!-- 商品列表 -->
-        <div id="buyerProductGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <!-- JS 動態渲染商品卡片 -->
-        </div>
+        <div id="buyerProductGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
       </div>
 
       <!-- 右側購物車與訂金試算區 -->
@@ -125,15 +144,16 @@
           <span id="cartTotalQtyBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-brand-100 text-brand-700 tabular-nums">0 件</span>
         </div>
 
-        <!-- 買家填寫資料（FB 帳號與訂金支付方式） -->
         <div class="space-y-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">FB 帳號 / 顯示名稱 <span class="text-rose-500">*</span></label>
-            <input id="inputBuyerName" type="text" placeholder="請填寫社團喊單的 FB 名字" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+            <label for="inputBuyerName" class="block text-xs font-semibold text-slate-600 mb-1">
+              FB 帳號 / 顯示名稱 <span class="text-rose-500">*</span>
+            </label>
+            <input id="inputBuyerName" type="text" placeholder="請輸入您的 FB 顯示名稱" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">訂金支付方式</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">訂金支付方式</label>
             <div class="grid grid-cols-3 gap-1.5">
               <label class="cursor-pointer">
                 <input type="radio" name="payMethod" value="轉帳" checked onchange="renderCart()" class="peer sr-only" />
@@ -163,12 +183,12 @@
           </div>
         </div>
 
-        <!-- 已選商品清單 -->
         <div id="cartItemsContainer" class="divide-y divide-slate-100 max-h-60 overflow-y-auto border-y border-slate-100 py-1">
           <p class="text-xs text-slate-400 text-center py-6">尚未選擇任何品項</p>
         </div>
 
-        <!-- 金額彙整 -->
+        <div id="calcFormulaHint" class="hidden text-[11px] bg-brand-50/80 text-brand-700 border border-brand-200/70 rounded-xl px-3 py-2 tabular-nums"></div>
+
         <div class="bg-slate-50 rounded-xl p-3.5 space-y-2 text-sm tabular-nums">
           <div class="flex justify-between text-slate-600">
             <span>商品總金額</span>
@@ -184,7 +204,7 @@
           </div>
         </div>
 
-        <button id="submitOrderBtn" onclick="submitBuyerOrder()" class="w-full py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">
+        <button id="submitOrderBtn" type="button" onclick="submitBuyerOrder()" class="w-full py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-sm transition">
           送出訂單
         </button>
       </div>
@@ -194,10 +214,10 @@
     <div id="buyerLookupView" class="hidden space-y-5">
       <div class="card p-5 max-w-xl mx-auto">
         <h2 class="font-bold text-slate-800 text-base mb-1">查詢個人訂單與對帳進度</h2>
-        <p class="text-xs text-slate-500 mb-3">輸入下單時填寫的 FB 帳號／名稱即可查詢各期明細與訂金狀態</p>
+        <p class="text-xs text-slate-500 mb-3">請輸入下單時填寫的 FB 帳號（完全相符）</p>
         <div class="flex gap-2">
           <input id="lookupBuyerInput" type="text" placeholder="請輸入 FB 帳號..." onkeydown="if(event.key==='Enter') lookupBuyerOrders()" class="flex-1 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
-          <button onclick="lookupBuyerOrders()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold transition">查詢</button>
+          <button type="button" onclick="lookupBuyerOrders()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold transition">查詢</button>
         </div>
       </div>
 
@@ -214,13 +234,15 @@
         <h2 class="font-bold text-slate-800 text-lg">團主後台驗證</h2>
         <p class="text-xs text-slate-500 mt-1">請輸入後台管理密碼（預設 1234）</p>
       </div>
-      <input id="adminPwdInput" type="password" placeholder="輸入密碼" onkeydown="if(event.key==='Enter') loginAdmin()" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-brand-400" />
-      <button onclick="loginAdmin()" class="w-full py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm transition">進入後台</button>
+      <input id="adminPwdInput" type="password" placeholder="輸入後台密碼" onkeydown="if(event.key==='Enter') loginAdmin()" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-brand-400" />
+      <button type="button" onclick="loginAdmin()" class="w-full py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm transition">
+        進入後台
+      </button>
     </div>
 
     <!-- 後台主內容 -->
     <div id="adminDashboard" class="hidden space-y-6">
-      <!-- 頂部期別全域篩選與同步按鈕 -->
+      <!-- 頂部期別全域篩選 -->
       <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
           <span class="text-sm font-bold text-slate-700">檢視期別：</span>
@@ -229,8 +251,12 @@
           </select>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="loadAdminData()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">重新同步雲端資料</button>
-          <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50">登出</button>
+          <button type="button" onclick="openSystemSettingsModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
+            系統與匯款設定
+          </button>
+          <button type="button" onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+            登出
+          </button>
         </div>
       </div>
 
@@ -257,12 +283,13 @@
         </div>
       </div>
 
-      <!-- 後台四大功能分頁 -->
+      <!-- 後台五大功能分頁 -->
       <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-        <button id="admTab1" onclick="switchAdminTab(1)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-500 text-white">1. 期別管理</button>
-        <button id="admTab2" onclick="switchAdminTab(2)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200">2. 商品管理</button>
-        <button id="admTab3" onclick="switchAdminTab(3)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200">3. 下單總數統計</button>
-        <button id="admTab4" onclick="switchAdminTab(4)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200">4. 訂單明細與對帳</button>
+        <button id="admTab1" type="button" onclick="switchAdminTab(1)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-500 text-white">1. 期別管理</button>
+        <button id="admTab2" type="button" onclick="switchAdminTab(2)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200">2. 商品管理</button>
+        <button id="admTab3" type="button" onclick="switchAdminTab(3)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200">3. 下單總數統計</button>
+        <button id="admTab4" type="button" onclick="switchAdminTab(4)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200">4. 訂單明細與對帳</button>
+        <button id="admTab5" type="button" onclick="switchAdminTab(5)" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200">5. 買家管理</button>
       </div>
 
       <!-- 分頁 1：期別管理 -->
@@ -275,7 +302,7 @@
               <option value="開放中">開放中</option>
               <option value="已結團">已結團</option>
             </select>
-            <button onclick="handleSaveCycle()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold">新增期別</button>
+            <button type="button" onclick="handleSaveCycle()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold">新增期別</button>
           </div>
         </div>
 
@@ -298,26 +325,25 @@
         <div class="card p-5 space-y-4">
           <div class="flex items-center justify-between">
             <h3 id="productFormTitle" class="font-bold text-slate-800 text-base">新增品項</h3>
-            <button id="cancelEditProductBtn" onclick="resetProductForm()" class="hidden text-xs text-slate-500 hover:text-slate-800 underline">取消編輯</button>
+            <button id="cancelEditProductBtn" type="button" onclick="resetProductForm()" class="hidden text-xs text-slate-500 hover:text-slate-800 underline">取消編輯</button>
           </div>
           <input type="hidden" id="editProductId" value="" />
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">所屬期別</label>
+              <label for="prodCycleSelect" class="block text-xs font-semibold text-slate-600 mb-1">所屬期別</label>
               <select id="prodCycleSelect" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white"></select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">系列與品項名稱</label>
+              <label for="prodNameInput" class="block text-xs font-semibold text-slate-600 mb-1">系列與品項名稱</label>
               <input id="prodNameInput" type="text" placeholder="例如：【於深空見證的】馬口鐵徽章" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">單價 (NT$)</label>
+              <label for="prodPriceInput" class="block text-xs font-semibold text-slate-600 mb-1">單價 (NT$)</label>
               <input id="prodPriceInput" type="number" min="0" placeholder="例如：81" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm" />
             </div>
           </div>
 
-          <!-- 角色多選勾選（預設勾選前五個，並附專屬角色色點） -->
           <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold text-slate-700">適用角色（預設勾選前五個，可自行調整）</span>
@@ -330,14 +356,10 @@
               </div>
             </div>
             <div id="adminCharCheckboxes" class="flex flex-wrap gap-2.5 pt-1"></div>
-            <div class="pt-1 flex items-center gap-2">
-              <input id="customCharInput" type="text" placeholder="若有其他角色/款式可在此新增..." class="border border-slate-200 rounded-lg px-2.5 py-1 text-xs bg-white" />
-              <button type="button" onclick="addCustomCharOption()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium">+ 加入選項</button>
-            </div>
           </div>
 
           <div class="flex justify-end">
-            <button onclick="handleSaveProducts()" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold shadow-sm">儲存品項</button>
+            <button type="button" onclick="handleSaveProducts()" class="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold shadow-sm">儲存品項</button>
           </div>
         </div>
 
@@ -358,7 +380,7 @@
         </div>
       </section>
 
-      <!-- 分頁 3：下單總數統計（團主採購用） -->
+      <!-- 分頁 3：下單總數統計 -->
       <section id="adminPane3" class="hidden space-y-4">
         <div id="adminSummaryCards" class="space-y-3"></div>
       </section>
@@ -375,8 +397,8 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <select id="batchStatusSelect" class="border border-slate-200 rounded-xl px-3 py-2 text-xs bg-slate-50"></select>
-            <button onclick="applyBatchStatus()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">套用勾選</button>
-            <button onclick="exportOrdersCSV()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">匯出對帳 CSV</button>
+            <button type="button" onclick="applyBatchStatus()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">套用勾選</button>
+            <button type="button" onclick="exportBuyersCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">匯出買家總覽 CSV</button>
           </div>
         </div>
 
@@ -399,18 +421,34 @@
           </table>
         </div>
       </section>
+
+      <!-- 分頁 5：買家管理 -->
+      <section id="adminPane5" class="hidden space-y-4">
+        <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input id="adminBuyerManageSearch" type="text" oninput="renderAdminBuyerManager()" placeholder="搜尋 FB 帳號或備註關鍵字..." class="border border-slate-200 rounded-xl px-3.5 py-2 text-sm w-64" />
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+              <input id="adminOnlyUnpaidRemChk" type="checkbox" onchange="renderAdminBuyerManager()" class="rounded text-brand-500" />
+              <span>只看「還有剩餘金額」的買家</span>
+            </label>
+          </div>
+          <span class="text-xs text-slate-400">備註會同步儲存至 Google 試算表「買家備註」分頁</span>
+        </div>
+
+        <div id="adminBuyerManagerList" class="space-y-3"></div>
+      </section>
     </div>
   </main>
 
-  <!-- ==================== 彈窗：下單成功匯款資訊 ==================== -->
-  <div id="orderSuccessModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <!-- ==================== 彈窗 1：下單成功匯款資訊 ==================== -->
+  <div id="orderSuccessModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-2xl font-bold">✓</div>
       <div class="text-center">
-        <h3 class="font-bold text-slate-800 text-lg">訂單已成功送出！</h3>
-        <p id="modalSuccessSubtitle" class="text-xs text-slate-500 mt-1">請依下方資訊完成訂金匯款，並隨時可至「查詢我的訂單」確認對帳狀態</p>
+        <h3 class="font-bold text-slate-800 text-lg">訂單已成功登記！</h3>
+        <p class="text-xs text-slate-500 mt-1">請依下方資訊完成匯款，並至粉專/社團回報</p>
       </div>
-      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm space-y-2">
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm space-y-2 tabular-nums">
         <div class="flex justify-between">
           <span class="text-slate-500">FB 帳號：</span>
           <span id="modalBuyerName" class="font-bold text-slate-800"></span>
@@ -424,45 +462,50 @@
           <div id="modalPaymentInfo" class="text-xs text-slate-700 whitespace-pre-line leading-relaxed bg-white p-2.5 rounded-lg border border-slate-200"></div>
         </div>
       </div>
-      <button onclick="closeSuccessModal()" class="w-full py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm">我知道了</button>
+      <button type="button" onclick="closeSuccessModal()" class="w-full py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm">我知道了</button>
     </div>
   </div>
 
-  <!-- ==================== 彈窗：GAS 連線與系統設定 ==================== -->
-  <div id="configModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <!-- ==================== 彈窗 2：GAS API 連線網址設定 ==================== -->
+  <div id="apiConfigModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="font-bold text-slate-800 text-base">雲端資料庫連線與匯款資訊設定</h3>
-        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+      <h3 class="font-bold text-slate-800 text-base">設定 Google Apps Script 網路應用程式網址</h3>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        請貼上部署後取得的 <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">https://script.google.com/macros/s/.../exec</code> 網址。設定後會儲存在此瀏覽器中。
+      </p>
+      <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeApiConfigModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">取消</button>
+        <button type="button" onclick="saveGasUrl()" class="px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold">儲存並連線</button>
       </div>
+    </div>
+  </div>
 
-      <div class="space-y-3 text-sm">
+  <!-- ==================== 彈窗 3：系統與匯款資訊設定 ==================== -->
+  <div id="systemSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <h3 class="font-bold text-slate-800 text-base">系統與匯款資訊設定</h3>
+      <div class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Google Apps Script 網頁應用程式網址 (Web App URL)</label>
-          <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/....../exec" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono" />
+          <label class="block text-xs font-semibold text-slate-600 mb-1">匯款帳號與回報說明（買家下單後顯示）</label>
+          <textarea id="settingPaymentTextarea" rows="4" class="w-full border border-slate-200 rounded-xl p-3 text-xs leading-relaxed"></textarea>
         </div>
-
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">買家下單後顯示的匯款資訊（需登入後台才會同步回雲端）</label>
-          <textarea id="cfgPaymentInfo" rows="3" placeholder="例如：銀行代碼 822 / 帳號 123456789012，匯款後請私訊回報後五碼" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs"></textarea>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">修改後台登入密碼（留空則維持不變）</label>
-          <input id="cfgNewPassword" type="password" placeholder="輸入新密碼..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+          <label class="block text-xs font-semibold text-slate-600 mb-1">團主後台登入密碼</label>
+          <input id="settingAdminPwdInput" type="text" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm" />
         </div>
       </div>
-
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeConfigModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">取消</button>
-        <button onclick="saveSystemConfig()" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold">儲存設定</button>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeSystemSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">取消</button>
+        <button type="button" onclick="saveSystemSettings()" class="px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold">儲存設定</button>
       </div>
     </div>
   </div>
 
 <script>
-  let GAS_URL = localStorage.getItem('gb_gas_url') || DEFAULT_GAS_URL || '';
-  let adminPassword = sessionStorage.getItem('gb_admin_pwd') || '';
+  // 若有固定 GAS 網址可直接填入此處，否則透過右上角「連線設定」輸入即可
+  const DEFAULT_GAS_WEB_APP_URL = '';
+  const GAS_STORAGE_KEY = 'DAIGOU_GAS_WEB_APP_URL';
 
   const ORDER_STATUSES = [
     '已登記',
@@ -478,7 +521,29 @@
   const DEFAULT_CHAR_OPTIONS = ['沈星回', '黎深', '祁煜', '秦徹', '夏以晝', '不分角色'];
   const DEFAULT_CHECKED_CHARS = ['沈星回', '黎深', '祁煜', '秦徹', '夏以晝'];
 
-  // 角色專屬配色設定
+  let state = {
+    cycles: [],
+    products: [],
+    orders: [],
+    settings: { adminPassword: '1234', paymentInfo: '' },
+    buyerNotes: {},
+    adminLoggedIn: false,
+    selectedBuyerCycle: '',
+    selectedBuyerChar: 'ALL',
+    cart: {}
+  };
+
+  function getGasUrl() {
+    return (localStorage.getItem(GAS_STORAGE_KEY) || DEFAULT_GAS_WEB_APP_URL || '').trim();
+  }
+
+  function updateConnBadge(connected, text) {
+    const dot = document.getElementById('connStatusDot');
+    const label = document.getElementById('connStatusText');
+    dot.className = `inline-block w-2 h-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-400'}`;
+    label.textContent = text;
+  }
+
   function getCharColorConfig(ch) {
     switch (ch) {
       case '沈星回':
@@ -526,22 +591,84 @@
     }
   }
 
-  let state = {
-    cycles: [],
-    products: [],
-    orders: [],
-    paymentInfo: '請先至系統設定填寫匯款資訊',
-    selectedBuyerCycle: '',
-    selectedBuyerChar: 'ALL',
-    cart: {},
-    charOptions: [...DEFAULT_CHAR_OPTIONS]
-  };
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const colorClass = type === 'error'
+      ? 'bg-rose-600 text-white'
+      : type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : 'bg-slate-800 text-white';
+
+    const el = document.createElement('div');
+    el.className = `toast-enter pointer-events-auto rounded-xl px-4 py-3 text-xs font-medium shadow-lg whitespace-pre-line ${colorClass}`;
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function showBanner(type, message) {
+    showToast(message, type);
+  }
+
+  async function callGasApi(payload) {
+    const url = getGasUrl();
+    if (!url) {
+      openApiConfigModal();
+      throw new Error('尚未設定 Google Apps Script 網址');
+    }
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!json.success) {
+      throw new Error(json.message || '伺服器處理失敗');
+    }
+    if (json.data) {
+      applyServerData(json.data);
+    }
+    return json;
+  }
+
+  function applyServerData(data) {
+    state.cycles = data.cycles || [];
+    state.products = data.products || [];
+    state.orders = data.orders || [];
+    state.settings = data.settings || { adminPassword: '1234', paymentInfo: '' };
+    state.buyerNotes = data.buyerNotes || {};
+
+    renderBuyerCycleSelect();
+    renderBuyerProducts();
+    renderCart();
+    if (state.adminLoggedIn) {
+      renderAdminAll();
+    }
+  }
+
+  async function loadAllData() {
+    const url = getGasUrl();
+    if (!url) {
+      updateConnBadge(false, '尚未設定 GAS 網址（請點右上角「連線設定」）');
+      return;
+    }
+    updateConnBadge(false, '同步試算表資料中...');
+    try {
+      const res = await fetch(`${url}?action=getAllData`);
+      const json = await res.json();
+      if (!json.success) throw new Error(json.message || '讀取失敗');
+      applyServerData(json.data);
+      updateConnBadge(true, '已連線 Google 試算表');
+    } catch (err) {
+      updateConnBadge(false, '連線失敗，請檢查 GAS 網址與權限');
+      showToast('無法讀取試算表資料：' + err.message, 'error');
+    }
+  }
 
   window.addEventListener('DOMContentLoaded', () => {
     initStatusDropdowns();
     renderAdminCharCheckboxes();
-    updateConnBadge();
-    refreshPublicData();
+    loadAllData();
   });
 
   function initStatusDropdowns() {
@@ -553,43 +680,6 @@
     batchSel.innerHTML = ORDER_STATUSES.map(s => `<option value="${s}" ${s === '已付訂金' ? 'selected' : ''}>批次改為：${s}</option>`).join('');
   }
 
-  function updateConnBadge() {
-    const dot = document.getElementById('connDot');
-    const label = document.getElementById('connLabel');
-    if (GAS_URL) {
-      dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
-      label.textContent = '已連線 Google 雲端試算表';
-    } else {
-      dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
-      label.textContent = '尚未設定 GAS 網址';
-    }
-  }
-
-  function setLoading(show) {
-    document.getElementById('loadingBar').classList.toggle('hidden', !show);
-  }
-
-  async function apiGet(params) {
-    if (!GAS_URL) throw new Error('尚未設定 Google Apps Script 網址');
-    const qs = new URLSearchParams(params).toString();
-    const res = await fetch(`${GAS_URL}?${qs}`);
-    return await res.json();
-  }
-
-  async function apiPost(payload) {
-    if (!GAS_URL) throw new Error('尚未設定 Google Apps Script 網址');
-    const res = await fetch(GAS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    return await res.json();
-  }
-
-  // 整筆訂單訂金總額計算：
-  // 1. 免付訂金 -> 0
-  // 2. 轉帳 -> 整筆訂單總金額 × 2/3 四捨五入到整數
-  // 3. 無卡存款 -> 整筆訂單總金額 × 2/3 再四捨五入取到百位數（例：375 * 2/3 = 250 -> 300）
   function calcOrderTotalDeposit(orderSubtotal, payMethod) {
     if (orderSubtotal <= 0 || payMethod === '免付訂金') return 0;
     const rawTwoThirds = orderSubtotal * (2 / 3);
@@ -599,304 +689,344 @@
     return Math.round(rawTwoThirds);
   }
 
-  function buildCartSummary(payMethod) {
-    const entries = Object.entries(state.cart);
-    const list = [];
-    let totalQty = 0;
-    let totalSubtotal = 0;
-
-    entries.forEach(([pid, qty]) => {
-      const p = state.products.find(x => x.id === pid);
-      if (!p) return;
-      const sub = p.price * qty;
-      totalQty += qty;
-      totalSubtotal += sub;
-      list.push({
-        id: p.id,
-        name: p.name,
-        character: p.character,
-        price: p.price,
-        qty: qty,
-        subtotal: sub,
-        calcDeposit: 0
-      });
-    });
-
-    const totalDeposit = calcOrderTotalDeposit(totalSubtotal, payMethod);
-
-    if (totalSubtotal > 0 && totalDeposit > 0 && list.length > 0) {
-      let allocated = 0;
-      for (let i = 0; i < list.length; i++) {
-        if (i === list.length - 1) {
-          list[i].calcDeposit = Math.max(0, totalDeposit - allocated);
-        } else {
-          const share = Math.round(totalDeposit * (list[i].subtotal / totalSubtotal));
-          list[i].calcDeposit = share;
-          allocated += share;
-        }
-      }
-    }
-
-    return {
-      items: list,
-      totalQty,
-      totalSubtotal,
-      totalDeposit,
-      totalRemainder: totalSubtotal - totalDeposit
-    };
+  function getEffectiveCodBalance(order) {
+    if (!order) return 0;
+    if (String(order.status || '').trim() === '已結案') return 0;
+    return Math.max(0, (Number(order.subtotal) || 0) - (Number(order.actualDeposit) || 0));
   }
 
-  function switchPortal(portal) {
-    const isBuyer = portal === 'buyer';
-    document.getElementById('buyerPortal').classList.toggle('hidden', !isBuyer);
-    document.getElementById('adminPortal').classList.toggle('hidden', isBuyer);
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
-    document.getElementById('navBuyerBtn').className = isBuyer
-      ? 'px-3 py-1.5 rounded-lg bg-white text-brand-600 shadow-sm transition'
-      : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
-    document.getElementById('navAdminBtn').className = !isBuyer
-      ? 'px-3 py-1.5 rounded-lg bg-white text-brand-600 shadow-sm transition'
-      : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
-
-    if (!isBuyer && adminPassword) {
-      document.getElementById('adminLoginBox').classList.add('hidden');
-      document.getElementById('adminDashboard').classList.remove('hidden');
-      loadAdminData();
+  function statusBadgeClass(status) {
+    switch (status) {
+      case '已登記': return 'bg-slate-100 text-slate-700';
+      case '已入群': return 'bg-sky-100 text-sky-700';
+      case '已付訂金': return 'bg-blue-100 text-blue-700';
+      case '純滿贈免訂金': return 'bg-indigo-100 text-indigo-700';
+      case '已向官方下單': return 'bg-purple-100 text-purple-700';
+      case '抵台待下單賣貨便': return 'bg-amber-100 text-amber-800';
+      case '已下單賣貨便': return 'bg-orange-100 text-orange-800';
+      case '已結案': return 'bg-emerald-100 text-emerald-700';
+      default: return 'bg-slate-100 text-slate-700';
     }
   }
 
-  function switchBuyerSubTab(tab) {
-    const isOrder = tab === 'order';
-    document.getElementById('buyerOrderView').classList.toggle('hidden', !isOrder);
-    document.getElementById('buyerLookupView').classList.toggle('hidden', isOrder);
-
-    document.getElementById('buyerTabOrder').className = isOrder
-      ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-brand-500 text-white transition'
-      : 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
-    document.getElementById('buyerTabLookup').className = !isOrder
-      ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-brand-500 text-white transition'
-      : 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+  // ==================== 連線與系統設定彈窗 ====================
+  function openApiConfigModal() {
+    document.getElementById('gasUrlInput').value = getGasUrl();
+    document.getElementById('apiConfigModal').classList.remove('hidden');
   }
 
-  async function refreshPublicData() {
-    if (!GAS_URL) {
-      renderBuyerCycleSelect();
-      renderBuyerProducts();
-      return;
-    }
+  function closeApiConfigModal() {
+    document.getElementById('apiConfigModal').classList.add('hidden');
+  }
+
+  function saveGasUrl() {
+    const val = (document.getElementById('gasUrlInput').value || '').trim();
+    localStorage.setItem(GAS_STORAGE_KEY, val);
+    closeApiConfigModal();
+    loadAllData();
+  }
+
+  function openSystemSettingsModal() {
+    document.getElementById('settingPaymentTextarea').value = state.settings.paymentInfo || '';
+    document.getElementById('settingAdminPwdInput').value = state.settings.adminPassword || '1234';
+    document.getElementById('systemSettingsModal').classList.remove('hidden');
+  }
+
+  function closeSystemSettingsModal() {
+    document.getElementById('systemSettingsModal').classList.add('hidden');
+  }
+
+  async function saveSystemSettings() {
+    const paymentInfo = document.getElementById('settingPaymentTextarea').value;
+    const adminPassword = (document.getElementById('settingAdminPwdInput').value || '').trim() || '1234';
     try {
-      setLoading(true);
-      const data = await apiGet({ action: 'getPublicData' });
-      if (data.status === 'success') {
-        state.cycles = data.cycles || [];
-        state.products = data.products || [];
-        state.paymentInfo = data.paymentInfo || '';
-        renderBuyerCycleSelect();
-        renderBuyerProducts();
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
+      await callGasApi({
+        action: 'saveSettings',
+        settings: { paymentInfo, adminPassword }
+      });
+      closeSystemSettingsModal();
+      showToast('系統與匯款設定已儲存', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
     }
   }
 
+  // ==================== 導覽與分頁切換 ====================
+  function switchPortal(portal) {
+    const buyerEl = document.getElementById('buyerPortal');
+    const adminEl = document.getElementById('adminPortal');
+    const navBuyerBtn = document.getElementById('navBuyerBtn');
+    const navAdminBtn = document.getElementById('navAdminBtn');
+
+    if (portal === 'buyer') {
+      buyerEl.classList.remove('hidden');
+      adminEl.classList.add('hidden');
+      navBuyerBtn.className = 'px-3 py-1.5 rounded-lg bg-white text-brand-600 shadow-sm transition';
+      navAdminBtn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+    } else {
+      buyerEl.classList.add('hidden');
+      adminEl.classList.remove('hidden');
+      navAdminBtn.className = 'px-3 py-1.5 rounded-lg bg-white text-brand-600 shadow-sm transition';
+      navBuyerBtn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      if (state.adminLoggedIn) renderAdminAll();
+    }
+  }
+
+  function switchBuyerSubTab(subTab) {
+    const orderView = document.getElementById('buyerOrderView');
+    const lookupView = document.getElementById('buyerLookupView');
+    const tabOrder = document.getElementById('buyerTabOrder');
+    const tabLookup = document.getElementById('buyerTabLookup');
+
+    if (subTab === 'order') {
+      orderView.classList.remove('hidden');
+      lookupView.classList.add('hidden');
+      tabOrder.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-brand-500 text-white transition';
+      tabLookup.className = 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+    } else {
+      orderView.classList.add('hidden');
+      lookupView.classList.remove('hidden');
+      tabLookup.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-brand-500 text-white transition';
+      tabOrder.className = 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+    }
+  }
+
+  // ==================== 買家前台：選購與購物車 ====================
   function renderBuyerCycleSelect() {
     const sel = document.getElementById('buyerCycleSelect');
     const openCycles = state.cycles.filter(c => c.status === '開放中');
     if (openCycles.length === 0) {
-      sel.innerHTML = '<option value="">目前尚無開放中的期別</option>';
+      sel.innerHTML = `<option value="">目前無開放中代購期別</option>`;
       state.selectedBuyerCycle = '';
-      renderBuyerCharFilters();
       return;
     }
     if (!openCycles.some(c => c.id === state.selectedBuyerCycle)) {
       state.selectedBuyerCycle = openCycles[0].id;
     }
     sel.innerHTML = openCycles.map(c =>
-      `<option value="${c.id}" ${c.id === state.selectedBuyerCycle ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+      `<option value="${escapeHtml(c.id)}" ${c.id === state.selectedBuyerCycle ? 'selected' : ''}>${escapeHtml(c.name)}（${escapeHtml(c.status)}）</option>`
     ).join('');
-    renderBuyerCharFilters();
   }
 
   function onBuyerCycleChange() {
     state.selectedBuyerCycle = document.getElementById('buyerCycleSelect').value;
-    state.selectedBuyerChar = 'ALL';
     state.cart = {};
-    renderBuyerCharFilters();
     renderBuyerProducts();
     renderCart();
   }
 
   function renderBuyerCharFilters() {
-    const container = document.getElementById('buyerCharFilters');
-    const cycleProds = state.products.filter(p => p.cycleId === state.selectedBuyerCycle);
-    const chars = ['ALL', ...new Set(cycleProds.map(p => p.character).filter(Boolean))];
-
-    container.innerHTML = chars.map(ch => {
+    const wrap = document.getElementById('buyerCharFilters');
+    const chars = ['ALL', ...DEFAULT_CHAR_OPTIONS];
+    wrap.innerHTML = chars.map(ch => {
       const active = state.selectedBuyerChar === ch;
       if (ch === 'ALL') {
-        return `<button onclick="selectBuyerChar('ALL')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-          active ? 'bg-brand-500 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-        }">全部角色</button>`;
+        const cls = active ? 'bg-slate-800 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+        return `<button type="button" onclick="selectBuyerChar('ALL')" class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition ${cls}">全部角色</button>`;
       }
       const cfg = getCharColorConfig(ch);
-      return `<button onclick="selectBuyerChar('${escapeHtml(ch)}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-        active ? cfg.filterActive : cfg.filterIdle
-      }">${escapeHtml(ch)}</button>`;
+      const cls = active ? cfg.filterActive : cfg.filterIdle;
+      return `<button type="button" onclick="selectBuyerChar('${ch}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition ${cls}">${escapeHtml(ch)}</button>`;
     }).join('');
   }
 
   function selectBuyerChar(ch) {
     state.selectedBuyerChar = ch;
-    renderBuyerCharFilters();
     renderBuyerProducts();
   }
 
   function renderBuyerProducts() {
+    renderBuyerCharFilters();
     const grid = document.getElementById('buyerProductGrid');
-    const list = state.products.filter(p =>
-      p.cycleId === state.selectedBuyerCycle &&
-      (state.selectedBuyerChar === 'ALL' || p.character === state.selectedBuyerChar)
-    );
+    const list = state.products.filter(p => {
+      if (p.cycleId !== state.selectedBuyerCycle || p.status !== '開放中') return false;
+      if (state.selectedBuyerChar !== 'ALL' && p.character !== state.selectedBuyerChar) return false;
+      return true;
+    });
 
     if (list.length === 0) {
-      grid.innerHTML = `<div class="col-span-full card p-8 text-center text-sm text-slate-400">此期別目前尚無可下單品項</div>`;
+      grid.innerHTML = `<div class="sm:col-span-2 card p-8 text-center text-sm text-slate-400">此篩選條件下目前沒有開放中的品項</div>`;
       return;
     }
 
     grid.innerHTML = list.map(p => {
       const qty = state.cart[p.id] || 0;
-      const charName = p.character || '不分角色';
-      const cfg = getCharColorConfig(charName);
+      const cfg = getCharColorConfig(p.character);
       return `
-        <div class="card p-4 flex flex-col justify-between gap-3 hover:border-brand-300 transition">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-md ${cfg.badge}">${escapeHtml(charName)}</span>
-              <span class="font-bold text-slate-800 tabular-nums">$${p.price}</span>
+        <div class="card p-4 flex flex-col justify-between gap-3 ${qty > 0 ? 'ring-2 ring-brand-400 border-brand-300' : ''}">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold ${cfg.badge}">${escapeHtml(p.character)}</span>
+              <span class="font-bold text-slate-800 text-base tabular-nums">$${p.price}</span>
             </div>
             <h3 class="font-semibold text-slate-800 text-sm leading-snug">${escapeHtml(p.name)}</h3>
           </div>
-          <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-            <button onclick="updateCartQty('${p.id}', -1)" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold">-</button>
-            <span class="w-8 text-center text-sm font-bold tabular-nums">${qty}</span>
-            <button onclick="updateCartQty('${p.id}', 1)" class="w-8 h-8 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-bold">+</button>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-xs text-slate-400 tabular-nums">${qty > 0 ? `小計 $${p.price * qty}` : '點選右側加入'}</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="changeCartQty('${escapeHtml(p.id)}', -1)" class="w-8 h-8 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 font-bold text-slate-700">-</button>
+              <span class="w-6 text-center font-bold text-sm tabular-nums">${qty}</span>
+              <button type="button" onclick="changeCartQty('${escapeHtml(p.id)}', 1)" class="w-8 h-8 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold">+</button>
+            </div>
           </div>
         </div>
       `;
     }).join('');
   }
 
-  function updateCartQty(prodId, delta) {
-    const next = (state.cart[prodId] || 0) + delta;
-    if (next <= 0) delete state.cart[prodId];
+  function changeCartQty(prodId, delta) {
+    const next = Math.max(0, (state.cart[prodId] || 0) + delta);
+    if (next === 0) delete state.cart[prodId];
     else state.cart[prodId] = next;
     renderBuyerProducts();
     renderCart();
   }
 
+  function getSelectedPayMethod() {
+    const checked = document.querySelector('input[name="payMethod"]:checked');
+    return checked ? checked.value : '轉帳';
+  }
+
+  function buildCartSummary(payMethod) {
+    const items = [];
+    let totalQty = 0;
+    let subtotal = 0;
+
+    Object.entries(state.cart).forEach(([pid, qty]) => {
+      const prod = state.products.find(p => p.id === pid);
+      if (prod && qty > 0) {
+        const sub = prod.price * qty;
+        items.push({ product: prod, qty, subtotal: sub });
+        totalQty += qty;
+        subtotal += sub;
+      }
+    });
+
+    const totalDeposit = calcOrderTotalDeposit(subtotal, payMethod);
+    const remainder = Math.max(0, subtotal - totalDeposit);
+
+    let allocated = 0;
+    items.forEach((it, idx) => {
+      if (subtotal <= 0 || totalDeposit <= 0) {
+        it.deposit = 0;
+      } else if (idx === items.length - 1) {
+        it.deposit = Math.max(0, totalDeposit - allocated);
+      } else {
+        it.deposit = Math.round((it.subtotal / subtotal) * totalDeposit);
+        allocated += it.deposit;
+      }
+      it.codBalance = Math.max(0, it.subtotal - it.deposit);
+    });
+
+    return { items, totalQty, subtotal, totalDeposit, remainder };
+  }
+
   function renderCart() {
-    const container = document.getElementById('cartItemsContainer');
-    const payMethod = document.querySelector('input[name="payMethod"]:checked')?.value || '轉帳';
+    const payMethod = getSelectedPayMethod();
     const summary = buildCartSummary(payMethod);
+    const container = document.getElementById('cartItemsContainer');
+    const hintBox = document.getElementById('calcFormulaHint');
+
+    document.getElementById('cartTotalQtyBadge').textContent = `${summary.totalQty} 件`;
+    document.getElementById('cartSubtotal').textContent = `$${summary.subtotal}`;
+    document.getElementById('cartDeposit').textContent = `$${summary.totalDeposit}`;
+    document.getElementById('cartRemainder').textContent = `$${summary.remainder}`;
 
     if (summary.items.length === 0) {
       container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">尚未選擇任何品項</p>`;
-      document.getElementById('cartTotalQtyBadge').textContent = '0 件';
-      document.getElementById('cartSubtotal').textContent = '$0';
-      document.getElementById('cartDeposit').textContent = '$0';
-      document.getElementById('cartRemainder').textContent = '$0';
+      hintBox.classList.add('hidden');
       return;
     }
 
-    container.innerHTML = summary.items.map(item => {
-      const cfg = getCharColorConfig(item.character);
+    container.innerHTML = summary.items.map(({ product, qty, subtotal }) => {
+      const cfg = getCharColorConfig(product.character);
       return `
         <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
-            <div class="font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</div>
-            <div class="flex items-center gap-1.5 mt-0.5 text-slate-400">
-              <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold ${cfg.badge}">${escapeHtml(item.character)}</span>
-              <span>$${item.price} × ${item.qty}</span>
+            <div class="font-semibold text-slate-800 truncate">${escapeHtml(product.name)}</div>
+            <div class="mt-0.5 flex items-center gap-1.5 text-slate-500">
+              <span class="px-1.5 py-0.2 rounded text-[10px] font-semibold ${cfg.badge}">${escapeHtml(product.character)}</span>
+              <span>$${product.price} × ${qty}</span>
             </div>
           </div>
-          <div class="text-right tabular-nums shrink-0">
-            <div class="font-bold text-slate-800">$${item.subtotal}</div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold text-slate-800 tabular-nums">$${subtotal}</span>
+            <button type="button" onclick="changeCartQty('${escapeHtml(product.id)}', -1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold">-</button>
+            <button type="button" onclick="changeCartQty('${escapeHtml(product.id)}', 1)" class="w-6 h-6 rounded-lg bg-brand-100 text-brand-700 hover:bg-brand-200 font-bold">+</button>
           </div>
         </div>
       `;
     }).join('');
 
-    document.getElementById('cartTotalQtyBadge').textContent = `${summary.totalQty} 件`;
-    document.getElementById('cartSubtotal').textContent = `$${summary.totalSubtotal}`;
-    document.getElementById('cartDeposit').textContent = `$${summary.totalDeposit}`;
-    document.getElementById('cartRemainder').textContent = `$${summary.totalRemainder}`;
+    if (payMethod === '無卡存款') {
+      const twoThirds = Math.round(summary.subtotal * (2 / 3));
+      hintBox.textContent = `無卡存款試算：$${summary.subtotal} × 2/3 ≈ $${twoThirds} → 四捨五入取百位數 = $${summary.totalDeposit}`;
+      hintBox.classList.remove('hidden');
+    } else if (payMethod === '轉帳') {
+      hintBox.textContent = `轉帳試算：$${summary.subtotal} × 2/3 四捨五入 = $${summary.totalDeposit}`;
+      hintBox.classList.remove('hidden');
+    } else {
+      hintBox.textContent = `純滿贈未滿 $200 免付訂金，尾款 $${summary.remainder} 於賣貨便下單`;
+      hintBox.classList.remove('hidden');
+    }
   }
 
   async function submitBuyerOrder() {
-    const buyer = document.getElementById('inputBuyerName').value.trim();
-    const payMethod = document.querySelector('input[name="payMethod"]:checked')?.value || '轉帳';
-    const summary = buildCartSummary(payMethod);
-
-    if (!GAS_URL) return alert('尚未設定 Google Apps Script 網址');
-    if (!state.selectedBuyerCycle) return alert('請選擇代購期別');
-    if (!buyer) return alert('請填寫 FB 帳號 / 顯示名稱');
-    if (summary.items.length === 0) return alert('請至少選擇一項商品');
-
-    if (payMethod === '免付訂金' && summary.totalSubtotal >= 200) {
-      return alert('「免付訂金」僅限純滿贈且總金額未滿 $200 的訂單！\n您本次總金額為 $' + summary.totalSubtotal + '，請改選「轉帳」或「無卡存款」。');
+    const buyer = (document.getElementById('inputBuyerName').value || '').trim();
+    if (!buyer) {
+      showToast('請填寫 FB 帳號 / 顯示名稱', 'error');
+      document.getElementById('inputBuyerName').focus();
+      return;
     }
-
-    const payloadItems = summary.items.map(item => ({
-      name: item.name,
-      character: item.character,
-      price: item.price,
-      qty: item.qty,
-      calcDeposit: item.calcDeposit
-    }));
+    const payMethod = getSelectedPayMethod();
+    const summary = buildCartSummary(payMethod);
+    if (summary.items.length === 0) {
+      showToast('請先選擇至少一項商品', 'error');
+      return;
+    }
 
     const btn = document.getElementById('submitOrderBtn');
     btn.disabled = true;
     btn.textContent = '訂單送出中...';
-    setLoading(true);
 
     try {
-      const res = await apiPost({
+      await callGasApi({
         action: 'submitOrder',
         cycleId: state.selectedBuyerCycle,
-        buyer: buyer,
+        buyer,
         paymentMethod: payMethod,
-        items: payloadItems
+        items: summary.items.map(it => ({
+          name: it.product.name,
+          character: it.product.character,
+          price: it.product.price,
+          qty: it.qty,
+          subtotal: it.subtotal,
+          deposit: it.deposit
+        }))
       });
 
-      if (res.status === 'success') {
-        document.getElementById('modalBuyerName').textContent = buyer;
-        document.getElementById('modalDepositAmount').textContent = `$${summary.totalDeposit}`;
+      document.getElementById('modalBuyerName').textContent = buyer;
+      document.getElementById('modalDepositAmount').textContent = `$${summary.totalDeposit}`;
+      document.getElementById('modalPaymentInfo').textContent = state.settings.paymentInfo || '請聯繫團主確認匯款資訊';
+      document.getElementById('orderSuccessModal').classList.remove('hidden');
 
-        if (payMethod === '免付訂金') {
-          document.getElementById('modalSuccessSubtitle').textContent = '本筆訂單符合免付訂金條件，無需先匯款，到貨後再下單賣貨便即可！';
-          document.getElementById('modalPaymentBox').classList.add('hidden');
-        } else {
-          document.getElementById('modalSuccessSubtitle').textContent = '請依下方資訊完成訂金匯款，並隨時可至「查詢我的訂單」確認對帳狀態';
-          document.getElementById('modalPaymentBox').classList.remove('hidden');
-          document.getElementById('modalPaymentInfo').textContent = state.paymentInfo || '請私訊團主確認匯款資訊';
-        }
-
-        document.getElementById('orderSuccessModal').classList.remove('hidden');
-
-        state.cart = {};
-        renderBuyerProducts();
-        renderCart();
-      } else {
-        alert(res.message || '送出失敗');
-      }
-    } catch (e) {
-      alert('送出發生錯誤：' + e.message);
+      state.cart = {};
+      renderBuyerProducts();
+      renderCart();
+    } catch (err) {
+      showToast('下單失敗：' + err.message, 'error');
     } finally {
       btn.disabled = false;
       btn.textContent = '送出訂單';
-      setLoading(false);
     }
   }
 
@@ -904,51 +1034,62 @@
     document.getElementById('orderSuccessModal').classList.add('hidden');
   }
 
-  async function lookupBuyerOrders() {
-    const buyer = document.getElementById('lookupBuyerInput').value.trim();
-    if (!buyer) return alert('請輸入 FB 帳號');
-    if (!GAS_URL) return alert('尚未設定 Google Apps Script 網址');
+  // ==================== 買家前台：查詢訂單 ====================
+  function lookupBuyerOrders(silent = false) {
+    const inputEl = document.getElementById('lookupAccountInput') || document.getElementById('lookupBuyerInput');
+    if (!inputEl) return;
+    const kw = (inputEl.value || '').trim().toLowerCase();
+    const resultArea = document.getElementById('lookupResultArea');
 
-    setLoading(true);
-    try {
-      const res = await apiGet({ action: 'getBuyerOrders', buyer: buyer });
-      const area = document.getElementById('lookupResultArea');
-      if (res.status !== 'success' || !res.orders || res.orders.length === 0) {
-        area.innerHTML = `<div class="card p-8 text-center text-sm text-slate-400">查無「${escapeHtml(buyer)}」的訂單紀錄</div>`;
-        return;
-      }
+    if (!kw) {
+      if (!silent) showToast('請輸入要查詢的 FB 帳號', 'error');
+      return;
+    }
 
-      const cycleMap = Object.fromEntries(state.cycles.map(c => [c.id, c.name]));
-      let sumQty = 0, sumSub = 0, sumDep = 0, sumRem = 0;
+    const matched = state.orders.filter(o => o.buyer.toLowerCase() === kw);
+    if (matched.length === 0) {
+      resultArea.innerHTML = `<div class="card p-8 text-center text-sm text-slate-400">查無「${escapeHtml(kw)}」的訂單紀錄，請確認輸入的帳號是否完全相符。</div>`;
+      return;
+    }
 
-      const rowsHtml = res.orders.map(o => {
-        sumQty += o.qty;
-        sumSub += o.subtotal;
-        sumDep += o.actualDeposit;
-        sumRem += o.codBalance;
-        const cfg = getCharColorConfig(o.character);
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(cycleMap[o.cycleId] || o.cycleId)}</td>
-            <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(o.name)}</td>
-            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${cfg.badge}">${escapeHtml(o.character)}</span></td>
-            <td class="px-4 py-3 text-right">$${o.price} × ${o.qty}</td>
-            <td class="px-4 py-3 text-right font-semibold">$${o.subtotal}</td>
-            <td class="px-4 py-3 text-right text-brand-600 font-semibold">$${o.actualDeposit}</td>
-            <td class="px-4 py-3 text-right font-semibold">$${o.codBalance}</td>
-            <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${statusBadgeClass(o.status)}">${escapeHtml(o.status)}</span></td>
-          </tr>
-        `;
-      }).join('');
+    const cycleMap = Object.fromEntries(state.cycles.map(c => [c.id, c.name]));
+    let sumQty = 0, sumSub = 0, sumDep = 0, sumRem = 0;
 
-      area.innerHTML = `
-        <div class="card overflow-x-auto">
-          <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <div class="font-bold text-slate-800">${escapeHtml(buyer)} 的訂單明細</div>
-            <div class="text-xs text-slate-500 tabular-nums">
-              總件數 <b>${sumQty}</b> ｜ 總金額 <b>$${sumSub}</b> ｜ 實際訂金 <b class="text-brand-600">$${sumDep}</b> ｜ 剩餘賣貨便 <b>$${sumRem}</b>
-            </div>
+    const rowsHtml = matched.map(o => {
+      const effectiveRem = getEffectiveCodBalance(o);
+      sumQty += o.qty;
+      sumSub += o.subtotal;
+      sumDep += o.actualDeposit;
+      sumRem += effectiveRem;
+      const cfg = getCharColorConfig(o.character);
+      return `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(cycleMap[o.cycleId] || o.cycleId)}</td>
+          <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(o.name)}</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${cfg.badge}">${escapeHtml(o.character)}</span></td>
+          <td class="px-4 py-3 text-right">$${o.price} × ${o.qty}</td>
+          <td class="px-4 py-3 text-right font-semibold">$${o.subtotal}</td>
+          <td class="px-4 py-3 text-right text-brand-600 font-semibold">$${o.actualDeposit}</td>
+          <td class="px-4 py-3 text-right font-semibold ${o.status === '已結案' ? 'text-emerald-600' : 'text-slate-700'}">$${effectiveRem}</td>
+          <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${statusBadgeClass(o.status)}">${escapeHtml(o.status)}</span></td>
+        </tr>
+      `;
+    }).join('');
+
+    resultArea.innerHTML = `
+      <div class="card overflow-hidden">
+        <div class="p-4 bg-brand-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-base">${escapeHtml(matched[0].buyer)} 的訂單總覽</h3>
+            <p class="text-xs text-slate-500">共 ${matched.length} 筆明細・總件數 ${sumQty} 件（已結案品項剩餘金額自動計為 $0）</p>
           </div>
+          <div class="flex flex-wrap gap-4 text-xs sm:text-sm tabular-nums">
+            <div><span class="text-slate-500">商品總額：</span><b>$${sumSub}</b></div>
+            <div><span class="text-slate-500">實際訂金：</span><b class="text-brand-600">$${sumDep}</b></div>
+            <div><span class="text-slate-500">目前剩餘金額：</span><b class="text-amber-600">$${sumRem}</b></div>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
           <table class="w-full text-sm text-left whitespace-nowrap tabular-nums">
             <thead class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200">
               <tr>
@@ -965,89 +1106,73 @@
             <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
           </table>
         </div>
-      `;
-    } catch (e) {
-      alert('查詢失敗：' + e.message);
-    } finally {
-      setLoading(false);
-    }
+      </div>
+    `;
   }
 
-  async function loginAdmin() {
+  // ==================== 團主後台：登入與分頁 ====================
+  function loginAdmin() {
     const pwd = document.getElementById('adminPwdInput').value;
-    if (!pwd) return alert('請輸入密碼');
-    if (!GAS_URL) return alert('尚未設定 Google Apps Script 網址');
-
-    adminPassword = pwd;
-    sessionStorage.setItem('gb_admin_pwd', pwd);
-    const ok = await loadAdminData();
-    if (ok) {
+    if (pwd === (state.settings.adminPassword || '1234')) {
+      state.adminLoggedIn = true;
       document.getElementById('adminLoginBox').classList.add('hidden');
       document.getElementById('adminDashboard').classList.remove('hidden');
+      renderAdminAll();
+      showToast('已進入團主後台', 'success');
     } else {
-      adminPassword = '';
-      sessionStorage.removeItem('gb_admin_pwd');
+      showToast('密碼錯誤', 'error');
     }
   }
 
   function logoutAdmin() {
-    adminPassword = '';
-    sessionStorage.removeItem('gb_admin_pwd');
+    state.adminLoggedIn = false;
+    document.getElementById('adminPwdInput').value = '';
     document.getElementById('adminLoginBox').classList.remove('hidden');
     document.getElementById('adminDashboard').classList.add('hidden');
   }
 
-  async function loadAdminData() {
-    setLoading(true);
-    try {
-      const res = await apiPost({ action: 'getAdminAllData', password: adminPassword });
-      if (res.status !== 'success') {
-        alert(res.message || '驗證失敗');
-        return false;
+  function switchAdminTab(tabNum) {
+    for (let i = 1; i <= 5; i++) {
+      const btn = document.getElementById(`admTab${i}`);
+      const pane = document.getElementById(`adminPane${i}`);
+      if (i === tabNum) {
+        btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-brand-500 text-white';
+        pane.classList.remove('hidden');
+      } else {
+        btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200';
+        pane.classList.add('hidden');
       }
-      state.cycles = res.cycles || [];
-      state.products = res.products || [];
-      state.orders = res.orders || [];
-      state.paymentInfo = res.paymentInfo || '';
-      renderAdminAll();
-      return true;
-    } catch (e) {
-      alert('讀取後台資料失敗：' + e.message);
-      return false;
-    } finally {
-      setLoading(false);
     }
-  }
-
-  function switchAdminTab(idx) {
-    [1, 2, 3, 4].forEach(i => {
-      document.getElementById(`adminPane${i}`).classList.toggle('hidden', i !== idx);
-      document.getElementById(`admTab${i}`).className = i === idx
-        ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-brand-500 text-white'
-        : 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200';
-    });
-  }
-
-  function renderAdminAll() {
-    const filterSel = document.getElementById('adminCycleFilter');
-    const prevVal = filterSel.value;
-    filterSel.innerHTML = `<option value="ALL">全部期別</option>` +
-      state.cycles.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${c.status})</option>`).join('');
-    if ([...filterSel.options].some(o => o.value === prevVal)) filterSel.value = prevVal;
-
-    const prodCycleSel = document.getElementById('prodCycleSelect');
-    prodCycleSel.innerHTML = state.cycles.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-
-    renderAdminCycles();
-    renderAdminProducts();
-    renderAdminSummary();
-    renderAdminOrdersTable();
-    renderAdminKPIs();
+    renderAdminAll();
   }
 
   function getFilteredOrders() {
-    const cyc = document.getElementById('adminCycleFilter').value;
-    return state.orders.filter(o => cyc === 'ALL' || o.cycleId === cyc);
+    const cyc = document.getElementById('adminCycleFilter').value || 'ALL';
+    if (cyc === 'ALL') return state.orders;
+    return state.orders.filter(o => o.cycleId === cyc);
+  }
+
+  function renderAdminAll() {
+    syncAdminCycleSelects();
+    renderAdminKPIs();
+    renderAdminCyclesTable();
+    renderAdminProductsTable();
+    renderAdminSummaryCards();
+    renderAdminOrdersTable();
+    renderAdminBuyerManager();
+  }
+
+  function syncAdminCycleSelects() {
+    const filterSel = document.getElementById('adminCycleFilter');
+    const prevFilter = filterSel.value || 'ALL';
+    filterSel.innerHTML = `<option value="ALL">全部期別</option>` +
+      state.cycles.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === prevFilter ? 'selected' : ''}>${escapeHtml(c.name)}（${escapeHtml(c.status)}）</option>`).join('');
+
+    const prodSel = document.getElementById('prodCycleSelect');
+    const prevProd = prodSel.value;
+    prodSel.innerHTML = state.cycles.map(c =>
+      `<option value="${escapeHtml(c.id)}" ${c.id === prevProd ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+    ).join('');
   }
 
   function renderAdminKPIs() {
@@ -1057,7 +1182,7 @@
       qty += o.qty;
       sub += o.subtotal;
       dep += o.actualDeposit;
-      rem += o.codBalance;
+      rem += getEffectiveCodBalance(o);
     });
     document.getElementById('kpiOrderRows').textContent = list.length;
     document.getElementById('kpiTotalQty').textContent = `${qty} 件`;
@@ -1066,20 +1191,41 @@
     document.getElementById('kpiRemainder').textContent = `$${rem}`;
   }
 
-  function renderAdminCycles() {
-    const tbody = document.getElementById('adminCyclesTbody');
-    if (state.cycles.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">尚未建立任何期別</td></tr>`;
-      return;
+  // ==================== 後台 1：期別管理 ====================
+  async function handleSaveCycle() {
+    const name = (document.getElementById('newCycleName').value || '').trim();
+    const status = document.getElementById('newCycleStatus').value;
+    if (!name) return showToast('請輸入期別名稱', 'error');
+    try {
+      await callGasApi({ action: 'saveCycle', name, status });
+      document.getElementById('newCycleName').value = '';
+      showToast(`已新增期別「${name}」`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
     }
+  }
+
+  async function toggleCycleStatus(id) {
+    try {
+      await callGasApi({ action: 'toggleCycleStatus', id });
+      showToast('已更新期別狀態', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  function renderAdminCyclesTable() {
+    const tbody = document.getElementById('adminCyclesTbody');
     tbody.innerHTML = state.cycles.map(c => `
-      <tr>
+      <tr class="hover:bg-slate-50">
         <td class="px-4 py-3 font-semibold text-slate-800">${escapeHtml(c.name)}</td>
         <td class="px-4 py-3">
-          <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${c.status === '開放中' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${c.status}</span>
+          <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${c.status === '開放中' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+            ${escapeHtml(c.status)}
+          </span>
         </td>
         <td class="px-4 py-3 text-right">
-          <button onclick="toggleCycle('${c.id}')" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50">
+          <button type="button" onclick="toggleCycleStatus('${escapeHtml(c.id)}')" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-100">
             切換為${c.status === '開放中' ? '已結團' : '開放中'}
           </button>
         </td>
@@ -1087,44 +1233,15 @@
     `).join('');
   }
 
-  async function handleSaveCycle() {
-    const name = document.getElementById('newCycleName').value.trim();
-    const status = document.getElementById('newCycleStatus').value;
-    if (!name) return alert('請輸入期別名稱');
-    setLoading(true);
-    try {
-      const res = await apiPost({ action: 'saveCycle', password: adminPassword, name, status });
-      if (res.status === 'success') {
-        document.getElementById('newCycleName').value = '';
-        await loadAdminData();
-        refreshPublicData();
-      } else alert(res.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function toggleCycle(id) {
-    setLoading(true);
-    try {
-      await apiPost({ action: 'toggleCycleStatus', password: adminPassword, id });
-      await loadAdminData();
-      refreshPublicData();
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function renderAdminCharCheckboxes(selectedSet = null) {
-    const box = document.getElementById('adminCharCheckboxes');
-    box.innerHTML = state.charOptions.map(ch => {
-      const isChecked = selectedSet
-        ? selectedSet.has(ch)
-        : DEFAULT_CHECKED_CHARS.includes(ch);
+  // ==================== 後台 2：商品管理 ====================
+  function renderAdminCharCheckboxes() {
+    const wrap = document.getElementById('adminCharCheckboxes');
+    wrap.innerHTML = DEFAULT_CHAR_OPTIONS.map(ch => {
+      const checked = DEFAULT_CHECKED_CHARS.includes(ch) ? 'checked' : '';
       const cfg = getCharColorConfig(ch);
       return `
-        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium cursor-pointer hover:border-brand-400">
-          <input type="checkbox" name="adminCharChk" value="${escapeHtml(ch)}" ${isChecked ? 'checked' : ''} class="rounded text-brand-500 focus:ring-brand-400" />
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
+          <input type="checkbox" name="prodCharChk" value="${ch}" ${checked} class="rounded text-brand-500" />
           <span class="w-2 h-2 rounded-full ${cfg.dot}"></span>
           <span>${escapeHtml(ch)}</span>
         </label>
@@ -1133,215 +1250,172 @@
   }
 
   function resetDefaultCharChecks() {
-    renderAdminCharCheckboxes(new Set(DEFAULT_CHECKED_CHARS));
+    document.querySelectorAll('input[name="prodCharChk"]').forEach(el => {
+      el.checked = DEFAULT_CHECKED_CHARS.includes(el.value);
+    });
   }
 
-  function toggleAllCharChecks(checked) {
-    document.querySelectorAll('input[name="adminCharChk"]').forEach(el => el.checked = checked);
-  }
-
-  function addCustomCharOption() {
-    const val = document.getElementById('customCharInput').value.trim();
-    if (!val) return;
-    const currentChecked = new Set(
-      [...document.querySelectorAll('input[name="adminCharChk"]:checked')].map(el => el.value)
-    );
-    if (!state.charOptions.includes(val)) {
-      state.charOptions.push(val);
-    }
-    currentChecked.add(val);
-    renderAdminCharCheckboxes(currentChecked);
-    document.getElementById('customCharInput').value = '';
+  function toggleAllCharChecks(flag) {
+    document.querySelectorAll('input[name="prodCharChk"]').forEach(el => { el.checked = flag; });
   }
 
   async function handleSaveProducts() {
     const editId = document.getElementById('editProductId').value;
     const cycleId = document.getElementById('prodCycleSelect').value;
-    const name = document.getElementById('prodNameInput').value.trim();
+    const name = (document.getElementById('prodNameInput').value || '').trim();
     const price = Number(document.getElementById('prodPriceInput').value);
-    const checkedChars = [...document.querySelectorAll('input[name="adminCharChk"]:checked')].map(el => el.value);
+    const checkedChars = [...document.querySelectorAll('input[name="prodCharChk"]:checked')].map(el => el.value);
 
-    if (!cycleId) return alert('請先建立並選擇期別');
-    if (!name) return alert('請輸入系列與品項名稱');
-    if (isNaN(price) || price < 0) return alert('請輸入正確單價');
-    if (checkedChars.length === 0) return alert('請至少勾選一個角色');
+    if (!cycleId || !name || isNaN(price) || price < 0) {
+      return showToast('請完整填寫期別、品項名稱與單價', 'error');
+    }
+    if (!editId && checkedChars.length === 0) {
+      return showToast('請至少勾選一個適用角色', 'error');
+    }
 
-    setLoading(true);
     try {
-      const res = await apiPost({
-        action: 'saveProductsBatch',
-        password: adminPassword,
+      await callGasApi({
+        action: 'saveProducts',
         editId: editId || null,
         cycleId,
         name,
         price,
-        characters: checkedChars,
-        status: '開放中'
+        character: checkedChars[0] || '不分角色',
+        characters: checkedChars
       });
-      if (res.status === 'success') {
-        resetProductForm();
-        await loadAdminData();
-        refreshPublicData();
-      } else alert(res.message);
-    } finally {
-      setLoading(false);
+      resetProductForm();
+      showToast(editId ? '已更新商品資料' : `已建立 ${checkedChars.length} 個角色品項`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
     }
   }
 
-  function startEditProduct(pid) {
-    const p = state.products.find(x => x.id === pid);
-    if (!p) return;
-    document.getElementById('productFormTitle').textContent = '編輯品項';
+  function editProductRow(id) {
+    const prod = state.products.find(p => p.id === id);
+    if (!prod) return;
+    document.getElementById('editProductId').value = prod.id;
+    document.getElementById('productFormTitle').textContent = '編輯單一品項';
     document.getElementById('cancelEditProductBtn').classList.remove('hidden');
-    document.getElementById('editProductId').value = p.id;
-    document.getElementById('prodCycleSelect').value = p.cycleId;
-    document.getElementById('prodNameInput').value = p.name;
-    document.getElementById('prodPriceInput').value = p.price;
-
-    if (!state.charOptions.includes(p.character)) {
-      state.charOptions.push(p.character);
-    }
-    renderAdminCharCheckboxes(new Set([p.character]));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('prodCycleSelect').value = prod.cycleId;
+    document.getElementById('prodNameInput').value = prod.name;
+    document.getElementById('prodPriceInput').value = prod.price;
+    document.querySelectorAll('input[name="prodCharChk"]').forEach(el => {
+      el.checked = el.value === prod.character;
+    });
   }
 
   function resetProductForm() {
+    document.getElementById('editProductId').value = '';
     document.getElementById('productFormTitle').textContent = '新增品項';
     document.getElementById('cancelEditProductBtn').classList.add('hidden');
-    document.getElementById('editProductId').value = '';
     document.getElementById('prodNameInput').value = '';
     document.getElementById('prodPriceInput').value = '';
     resetDefaultCharChecks();
   }
 
-  function renderAdminProducts() {
-    const tbody = document.getElementById('adminProductsTbody');
-    const cycFilter = document.getElementById('adminCycleFilter').value;
-    const cycleMap = Object.fromEntries(state.cycles.map(c => [c.id, c.name]));
-    const list = state.products.filter(p => cycFilter === 'ALL' || p.cycleId === cycFilter);
-
-    if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">尚無品項資料</td></tr>`;
-      return;
+  async function toggleProductStatus(id) {
+    try {
+      await callGasApi({ action: 'toggleProductStatus', id });
+      showToast('已更新商品狀態', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
     }
+  }
 
+  function renderAdminProductsTable() {
+    const tbody = document.getElementById('adminProductsTbody');
+    const cycFilter = document.getElementById('adminCycleFilter').value || 'ALL';
+    const cycleMap = Object.fromEntries(state.cycles.map(c => [c.id, c.name]));
+
+    const list = state.products.filter(p => cycFilter === 'ALL' || p.cycleId === cycFilter);
     tbody.innerHTML = list.map(p => {
       const cfg = getCharColorConfig(p.character);
       return `
-        <tr>
+        <tr class="hover:bg-slate-50">
           <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(cycleMap[p.cycleId] || p.cycleId)}</td>
           <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(p.name)}</td>
           <td class="px-4 py-3"><span class="px-2 py-0.5 rounded text-xs font-semibold ${cfg.badge}">${escapeHtml(p.character)}</span></td>
-          <td class="px-4 py-3 tabular-nums">$${p.price}</td>
+          <td class="px-4 py-3 font-semibold tabular-nums">$${p.price}</td>
           <td class="px-4 py-3">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${p.status === '開放中' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${p.status}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${p.status === '開放中' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+              ${escapeHtml(p.status)}
+            </span>
           </td>
-          <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
-            <button onclick="startEditProduct('${p.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">編輯</button>
-            <button onclick="toggleProduct('${p.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">${p.status === '開放中' ? '關單' : '開放'}</button>
-            <button onclick="deleteProductItem('${p.id}', '${escapeHtml(p.name)}', '${escapeHtml(p.character)}')" class="text-xs px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50">刪除</button>
+          <td class="px-4 py-3 text-right space-x-1.5">
+            <button type="button" onclick="editProductRow('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100">編輯</button>
+            <button type="button" onclick="toggleProductStatus('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-100">
+              ${p.status === '開放中' ? '關單' : '開放'}
+            </button>
           </td>
         </tr>
       `;
     }).join('');
   }
 
-  async function toggleProduct(id) {
-    setLoading(true);
-    try {
-      await apiPost({ action: 'toggleProductStatus', password: adminPassword, id });
-      await loadAdminData();
-      refreshPublicData();
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function deleteProductItem(id, name, character) {
-    if (!confirm(`確定要刪除「${name}（${character}）」這個品項嗎？刪除後將從雲端商品目錄移除。`)) return;
-    setLoading(true);
-    try {
-      const res = await apiPost({ action: 'deleteProduct', password: adminPassword, id });
-      if (res.status === 'success') {
-        if (document.getElementById('editProductId').value === id) {
-          resetProductForm();
-        }
-        await loadAdminData();
-        refreshPublicData();
-      } else {
-        alert(res.message || '刪除失敗');
-      }
-    } catch (e) {
-      alert('刪除發生錯誤：' + e.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function renderAdminSummary() {
+  // ==================== 後台 3：下單總數統計 ====================
+  function renderAdminSummaryCards() {
     const container = document.getElementById('adminSummaryCards');
     const orders = getFilteredOrders();
-    if (orders.length === 0) {
-      container.innerHTML = `<div class="card p-8 text-center text-sm text-slate-400">目前尚無訂單統計資料</div>`;
+    const map = {};
+
+    orders.forEach(o => {
+      const key = `${o.name}__${o.character}`;
+      if (!map[key]) {
+        map[key] = { name: o.name, character: o.character, totalQty: 0, buyers: [] };
+      }
+      map[key].totalQty += o.qty;
+      map[key].buyers.push(`${o.buyer} (×${o.qty})`);
+    });
+
+    const groups = Object.values(map);
+    if (groups.length === 0) {
+      container.innerHTML = `<div class="card p-8 text-center text-sm text-slate-400">目前沒有任何訂單統計資料</div>`;
       return;
     }
 
-    const grouped = {};
-    orders.forEach(o => {
-      const key = `${o.name}|||${o.character}`;
-      if (!grouped[key]) grouped[key] = { name: o.name, character: o.character, totalQty: 0, buyers: [] };
-      grouped[key].totalQty += o.qty;
-      grouped[key].buyers.push({ buyer: o.buyer, qty: o.qty, status: o.status });
-    });
-
-    container.innerHTML = Object.values(grouped).map(g => {
+    container.innerHTML = groups.map(g => {
       const cfg = getCharColorConfig(g.character);
       return `
-        <details class="card p-4 group" open>
-          <summary class="flex items-center justify-between cursor-pointer list-none">
-            <div class="flex items-center gap-2.5">
-              <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${cfg.badge}">${escapeHtml(g.character)}</span>
+        <div class="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-xs font-semibold ${cfg.badge}">${escapeHtml(g.character)}</span>
               <span class="font-bold text-slate-800 text-sm">${escapeHtml(g.name)}</span>
             </div>
-            <div class="flex items-center gap-3">
-              <span class="text-xs text-slate-400">總採購數量</span>
-              <span class="px-3 py-1 rounded-full bg-slate-800 text-white text-sm font-bold tabular-nums">${g.totalQty}</span>
-            </div>
-          </summary>
-          <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            ${g.buyers.map(b => `
-              <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg">
-                <span class="font-medium text-slate-700">${escapeHtml(b.buyer)}</span>
-                <span class="font-bold text-slate-900 tabular-nums">× ${b.qty}</span>
-              </div>
-            `).join('')}
+            <p class="text-xs text-slate-500">買家明細：${escapeHtml(g.buyers.join('、'))}</p>
           </div>
-        </details>
+          <div class="px-4 py-2 rounded-xl bg-brand-50 border border-brand-200 text-brand-700 font-bold text-sm tabular-nums shrink-0">
+            總採購數：${g.totalQty} 件
+          </div>
+        </div>
       `;
     }).join('');
   }
 
+  // ==================== 後台 4：訂單明細與對帳 ====================
   function renderAdminOrdersTable() {
     const tbody = document.getElementById('adminOrdersTbody');
-    const q = document.getElementById('adminSearchBuyer').value.trim().toLowerCase();
-    const stFilter = document.getElementById('adminStatusFilter').value;
+    const kw = (document.getElementById('adminSearchBuyer').value || '').trim().toLowerCase();
+    const stFilter = document.getElementById('adminStatusFilter').value || 'ALL';
 
-    const list = getFilteredOrders().filter(o =>
-      (!q || o.buyer.toLowerCase().includes(q)) &&
-      (stFilter === 'ALL' || o.status === stFilter)
-    );
+    const list = getFilteredOrders().filter(o => {
+      if (stFilter !== 'ALL' && o.status !== stFilter) return false;
+      if (kw && !o.buyer.toLowerCase().includes(kw) && !o.name.toLowerCase().includes(kw)) return false;
+      return true;
+    });
 
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">無符合條件的訂單</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-sm text-slate-400">沒有符合條件的訂單</td></tr>`;
       return;
     }
 
     tbody.innerHTML = list.map(o => {
       const statusOpts = ORDER_STATUSES.includes(o.status) ? ORDER_STATUSES : [o.status, ...ORDER_STATUSES];
       const cfg = getCharColorConfig(o.character);
+      const effectiveRem = getEffectiveCodBalance(o);
       return `
         <tr class="hover:bg-slate-50">
-          <td class="px-3 py-3"><input type="checkbox" class="order-row-chk" value="${o.id}" /></td>
+          <td class="px-3 py-3"><input type="checkbox" class="order-row-chk" value="${escapeHtml(o.id)}" /></td>
           <td class="px-3 py-3 font-semibold text-slate-800">${escapeHtml(o.buyer)}</td>
           <td class="px-3 py-3 text-xs text-slate-500">${escapeHtml(o.paymentMethod)}</td>
           <td class="px-3 py-3">
@@ -1351,11 +1425,11 @@
           <td class="px-3 py-3 text-right">$${o.price} × ${o.qty}</td>
           <td class="px-3 py-3 text-right font-semibold">$${o.subtotal}</td>
           <td class="px-3 py-3 text-right">
-            <input type="number" value="${o.actualDeposit}" onchange="updateSingleOrder('${o.id}', this.value, null)" class="w-24 text-right border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-brand-700 bg-brand-50/40 focus:bg-white" />
+            <input type="number" value="${o.actualDeposit}" onchange="updateSingleOrder('${escapeHtml(o.id)}', this.value, null)" class="w-24 text-right border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-brand-700 bg-brand-50/40 focus:bg-white" />
           </td>
-          <td class="px-3 py-3 text-right font-semibold text-slate-700">$${o.codBalance}</td>
+          <td class="px-3 py-3 text-right font-semibold ${o.status === '已結案' ? 'text-emerald-600' : 'text-slate-700'}">$${effectiveRem}</td>
           <td class="px-3 py-3">
-            <select onchange="updateSingleOrder('${o.id}', null, this.value)" class="border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold ${statusBadgeClass(o.status)}">
+            <select onchange="updateSingleOrder('${escapeHtml(o.id)}', null, this.value)" class="border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold ${statusBadgeClass(o.status)}">
               ${statusOpts.map(s => `<option value="${escapeHtml(s)}" ${o.status === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
             </select>
           </td>
@@ -1365,130 +1439,191 @@
   }
 
   async function updateSingleOrder(id, actualDeposit, status) {
-    setLoading(true);
     try {
-      const payload = { action: 'updateOrderItem', password: adminPassword, id };
-      if (actualDeposit !== null) payload.actualDeposit = Number(actualDeposit);
-      if (status !== null) payload.status = status;
-      const res = await apiPost(payload);
-      if (res.status === 'success') await loadAdminData();
-      else alert(res.message);
-    } finally {
-      setLoading(false);
+      await callGasApi({
+        action: 'updateSingleOrder',
+        id,
+        actualDeposit,
+        status
+      });
+      showBanner('success', '已更新訂單並同步至 Google 試算表');
+    } catch (err) {
+      showBanner('error', '更新失敗：' + err.message);
     }
   }
 
   function toggleSelectAllOrders(checked) {
-    document.querySelectorAll('.order-row-chk').forEach(el => el.checked = checked);
+    document.querySelectorAll('.order-row-chk').forEach(el => { el.checked = checked; });
   }
 
   async function applyBatchStatus() {
     const ids = [...document.querySelectorAll('.order-row-chk:checked')].map(el => el.value);
-    if (ids.length === 0) return alert('請先勾選要批次修改的訂單');
+    if (ids.length === 0) return showBanner('error', '請先勾選要批次修改的訂單');
     const status = document.getElementById('batchStatusSelect').value;
 
-    setLoading(true);
     try {
-      const res = await apiPost({ action: 'batchUpdateOrderStatus', password: adminPassword, ids, status });
-      if (res.status === 'success') await loadAdminData();
-      else alert(res.message);
-    } finally {
-      setLoading(false);
+      await callGasApi({
+        action: 'batchUpdateOrderStatus',
+        ids,
+        status
+      });
+      showBanner('success', `已將 ${ids.length} 筆訂單批次改為「${status}」`);
+    } catch (err) {
+      showBanner('error', '批次更新失敗：' + err.message);
     }
   }
 
-  function exportOrdersCSV() {
-    const list = getFilteredOrders();
-    if (list.length === 0) return alert('目前沒有可匯出的訂單');
-    const cycleMap = Object.fromEntries(state.cycles.map(c => [c.id, c.name]));
-    const header = ['期別', '下單時間', 'FB帳號', '付款方式', '商品名稱', '角色', '單價', '數量', '小計', '實際訂金', '剩餘賣貨便', '訂單狀態'];
-    const rows = list.map(o => [
-      cycleMap[o.cycleId] || o.cycleId,
-      o.time,
-      o.buyer,
-      o.paymentMethod,
-      o.name,
-      o.character,
-      o.price,
-      o.qty,
-      o.subtotal,
-      o.actualDeposit,
-      o.codBalance,
-      o.status
-    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+  function exportBuyersCSV() {
+    const orders = getFilteredOrders();
+    if (orders.length === 0) return showToast('目前沒有可匯出的訂單資料', 'error');
 
-    const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `代購對帳表_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function openConfigModal() {
-    document.getElementById('cfgGasUrl').value = GAS_URL;
-    document.getElementById('cfgPaymentInfo').value = state.paymentInfo;
-    document.getElementById('cfgNewPassword').value = '';
-    document.getElementById('configModal').classList.remove('hidden');
-  }
-
-  function closeConfigModal() {
-    document.getElementById('configModal').classList.add('hidden');
-  }
-
-  async function saveSystemConfig() {
-    const url = document.getElementById('cfgGasUrl').value.trim();
-    const paymentInfo = document.getElementById('cfgPaymentInfo').value.trim();
-    const newPassword = document.getElementById('cfgNewPassword').value.trim();
-
-    GAS_URL = url;
-    localStorage.setItem('gb_gas_url', url);
-    updateConnBadge();
-
-    if (GAS_URL && adminPassword) {
-      setLoading(true);
-      try {
-        await apiPost({
-          action: 'saveSettings',
-          password: adminPassword,
-          paymentInfo,
-          newPassword: newPassword || undefined
-        });
-        if (newPassword) {
-          adminPassword = newPassword;
-          sessionStorage.setItem('gb_admin_pwd', newPassword);
-        }
-      } finally {
-        setLoading(false);
+    const buyerMap = {};
+    orders.forEach(o => {
+      if (!buyerMap[o.buyer]) {
+        buyerMap[o.buyer] = { buyer: o.buyer, qty: 0, sub: 0, dep: 0, rem: 0, items: [] };
       }
-    }
+      const b = buyerMap[o.buyer];
+      b.qty += o.qty;
+      b.sub += o.subtotal;
+      b.dep += o.actualDeposit;
+      b.rem += getEffectiveCodBalance(o);
+      b.items.push(`${o.name}(${o.character})x${o.qty}[${o.status}]`);
+    });
 
-    closeConfigModal();
-    refreshPublicData();
-    alert('設定已儲存！');
+    const headers = ['FB帳號', '總件數', '商品總金額', '實際訂金總額', '剩餘賣貨便總額', '買家備註', '訂購明細'];
+    const rows = Object.values(buyerMap).map(b => [
+      b.buyer, b.qty, b.sub, b.dep, b.rem, state.buyerNotes[b.buyer] || '', b.items.join(' ; ')
+    ]);
+
+    const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `代購買家對帳總覽_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    showToast('已匯出買家總覽 CSV', 'success');
   }
 
-  function statusBadgeClass(st) {
-    switch (st) {
-      case '已付訂金': return 'bg-rose-100 text-rose-700';
-      case '純滿贈免訂金': return 'bg-sky-100 text-sky-700';
-      case '已入群': return 'bg-emerald-100 text-emerald-700';
-      case '已向官方下單': return 'bg-indigo-100 text-indigo-700';
-      case '抵台待下單賣貨便': return 'bg-purple-100 text-purple-700';
-      case '已下單賣貨便': return 'bg-amber-100 text-amber-800';
-      case '已結案': return 'bg-slate-200 text-slate-600';
-      default: return 'bg-slate-100 text-slate-700';
+  // ==================== 後台 5：買家管理（期別 → 品項 → 角色） ====================
+  function renderAdminBuyerManager() {
+    const container = document.getElementById('adminBuyerManagerList');
+    const kw = (document.getElementById('adminBuyerManageSearch').value || '').trim().toLowerCase();
+    const onlyUnpaid = document.getElementById('adminOnlyUnpaidRemChk').checked;
+    const orders = getFilteredOrders();
+    const cycleMap = Object.fromEntries(state.cycles.map(c => [c.id, c.name]));
+
+    const buyerMap = {};
+    orders.forEach(o => {
+      if (!buyerMap[o.buyer]) {
+        buyerMap[o.buyer] = {
+          buyer: o.buyer,
+          totalQty: 0,
+          subtotal: 0,
+          actualDeposit: 0,
+          codBalance: 0,
+          items: []
+        };
+      }
+      const effectiveRem = getEffectiveCodBalance(o);
+      buyerMap[o.buyer].totalQty += o.qty;
+      buyerMap[o.buyer].subtotal += o.subtotal;
+      buyerMap[o.buyer].actualDeposit += o.actualDeposit;
+      buyerMap[o.buyer].codBalance += effectiveRem;
+      buyerMap[o.buyer].items.push(o);
+    });
+
+    const buyers = Object.values(buyerMap).filter(b => {
+      const note = state.buyerNotes[b.buyer] || '';
+      if (onlyUnpaid && b.codBalance <= 0) return false;
+      if (kw && !b.buyer.toLowerCase().includes(kw) && !note.toLowerCase().includes(kw)) return false;
+      return true;
+    });
+
+    if (buyers.length === 0) {
+      container.innerHTML = `<div class="card p-8 text-center text-sm text-slate-400">沒有符合條件的買家資料</div>`;
+      return;
+    }
+
+    container.innerHTML = buyers.map((b, idx) => {
+      const noteVal = state.buyerNotes[b.buyer] || '';
+      const itemsHtml = b.items.map(item => {
+        const cfg = getCharColorConfig(item.character);
+        const itemRem = getEffectiveCodBalance(item);
+        const cycleName = cycleMap[item.cycleId] || item.cycleId;
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-lg bg-slate-50">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-brand-600 text-white shadow-2xs shrink-0">${escapeHtml(cycleName)}</span>
+              <span class="font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${cfg.badge}">${escapeHtml(item.character)}</span>
+              <span class="text-slate-400 shrink-0">× ${item.qty}</span>
+            </div>
+            <div class="flex items-center gap-3 tabular-nums">
+              <span class="text-slate-500">剩餘 <b>$${itemRem}</b></span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusBadgeClass(item.status)}">${escapeHtml(item.status)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 class="font-bold text-slate-800 text-base">${escapeHtml(b.buyer)}</h4>
+              <p class="text-xs text-slate-500 tabular-nums">
+                共 ${b.totalQty} 件・商品總額 $${b.subtotal}・已付訂金 $${b.actualDeposit}
+              </p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-right tabular-nums">
+                <div class="text-[11px] text-slate-400">目前剩餘金額</div>
+                <div class="text-lg font-bold ${b.codBalance > 0 ? 'text-amber-600' : 'text-emerald-600'}">$${b.codBalance}</div>
+              </div>
+              <button type="button" onclick="copyBuyerReminder('${escapeHtml(b.buyer)}', ${b.codBalance})" class="px-3 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-semibold transition">
+                複製對帳提醒
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1">${itemsHtml}</div>
+
+          <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100">
+            <input id="buyerNoteInput_${idx}" type="text" value="${escapeHtml(noteVal)}" placeholder="輸入買家備註（例如：已回報後五碼、併單寄出...）" class="flex-1 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-400" />
+            <button type="button" onclick="saveBuyerNote('${escapeHtml(b.buyer)}', 'buyerNoteInput_${idx}')" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0">
+              儲存備註
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function saveBuyerNote(buyer, inputId) {
+    const val = (document.getElementById(inputId).value || '').trim();
+    try {
+      await callGasApi({ action: 'saveBuyerNote', buyer, note: val });
+      showToast(`已將「${buyer}」的備註儲存至試算表`, 'success');
+    } catch (err) {
+      showToast('儲存備註失敗：' + err.message, 'error');
     }
   }
 
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  function copyBuyerReminder(buyer, rem) {
+    const msg = rem > 0
+      ? `您好 ${buyer}，您的代購商品目前剩餘賣貨便尾款金額為 $${rem}，再請留意通知下單，謝謝！`
+      : `您好 ${buyer}，您的代購商品款項已全數結案完成（剩餘金額 $0），感謝跟團！`;
+    const ta = document.createElement('textarea');
+    ta.value = msg;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(`已複製給「${buyer}」的提醒文字`, 'success');
+    } catch (e) {
+      showToast('複製失敗', 'error');
+    }
+    document.body.removeChild(ta);
   }
 </script>
 </body>
