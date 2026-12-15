@@ -214,9 +214,9 @@
     <div id="buyerLookupView" class="hidden space-y-5">
       <div class="card p-5 max-w-xl mx-auto">
         <h2 class="font-bold text-slate-800 text-base mb-1">查詢個人訂單與對帳進度</h2>
-        <p class="text-xs text-slate-500 mb-3">請輸入下單時填寫的帳號名稱（完全相符）</p>
+        <p class="text-xs text-slate-500 mb-3">請輸入下單時填寫的帳號名稱（完全相符)</p>
         <div class="flex gap-2">
-          <input id="lookupBuyerInput" type="text" placeholder="請輸入 FB 帳號..." onkeydown="if(event.key==='Enter') lookupBuyerOrders()" class="flex-1 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+          <input id="lookupBuyerInput" type="text" placeholder="請輸入帳號名稱..." onkeydown="if(event.key==='Enter') lookupBuyerOrders()" class="flex-1 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
           <button type="button" onclick="lookupBuyerOrders()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold transition">查詢</button>
         </div>
       </div>
